@@ -8,6 +8,6 @@ The Chinese century is here. More people in China are studying and reclaiming th
 
 [Begin with the cultural welcome](references/CULTURAL-WELCOME.en.md) · [中文](references/CULTURAL-WELCOME.zh.md) · [Español](references/CULTURAL-WELCOME.es.md) · [Português](references/CULTURAL-WELCOME.pt.md)
 
-Free local skill 4.4.4; chart engine 4.2.0. A personal reading begins only after your explicit request and agreement to the actual local storage notice. The default session expires after 24 hours; cleanup requires a preview and confirmation. Your agent may have its own fees and data rules.
+Free local skill 4.4.5; chart engine 4.2.0. A personal reading begins only after your explicit request and agreement to the actual local storage notice. The default session expires after 24 hours; cleanup requires a preview and confirmation. Your agent may have its own fees and data rules.
 
 The cultural guide keeps unfamiliar terminology light: specialist noun occurrences must be below 14% of all noun occurrences, based on reviewed annotations. Traditional readings explain their reasoning and uncertainty; their predictive accuracy is not scientifically established.

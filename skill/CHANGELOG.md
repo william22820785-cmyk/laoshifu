@@ -1,3 +1,6 @@
+## 4.4.5 — 2026-12-04
+答复直接说判断和依据，不播报排盘或复核进度；该问的资料、该说明的不确定性和原有收费规则照旧。
+
 # 4.4.4 — Long history, living legends and a confident invitation (2026-11-04)
 
 - Require historical depth and inherited legendary atmosphere whenever a method is first introduced, with concise cultural asides at relevant points in an ongoing conversation.
