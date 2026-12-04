@@ -54,4 +54,4 @@ Os exemplos estão traduzidos para português. A explicação pessoal acompanha 
 
 A edição do GitHub é **gratuita**, sem conta paga nem compra. Seu provedor de IA pode cobrar pelos próprios serviços. Os pagamentos de um possível serviço internacional futuro ainda não foram definidos.
 
-Avaliações independentes, inclusive críticas, são bem-vindas. Veja o [guia de avaliação](references/REVIEWER-GUIDE.md) e não publique dados pessoais nas issues. Versão do skill 4.4.4; motor 4.2.0. [Detalhes em inglês](README.md) · [Licença](LICENSE.txt).
+Avaliações independentes, inclusive críticas, são bem-vindas. Veja o [guia de avaliação](references/REVIEWER-GUIDE.md) e não publique dados pessoais nas issues. Versão do skill 4.4.5; motor 4.2.0. [Detalhes em inglês](README.md) · [Licença](LICENSE.txt).
