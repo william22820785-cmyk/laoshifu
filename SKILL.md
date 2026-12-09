@@ -1,7 +1,7 @@
 ---
 name: laoshifu
 metadata:
-  version: "4.4.8"
+  version: "4.4.9"
 description: "Laoshifu: a plain-language doorway into Chinese divination culture, with multilingual welcomes and synthetic examples. Personal readings require an explicit request and storage consent. 走近中华文化的精神世界；文化体验不收个人资料，专业名词须低于全部名词的14%。"
 ---
 

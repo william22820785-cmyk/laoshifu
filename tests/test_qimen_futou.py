@@ -3,6 +3,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 import unittest
 
@@ -34,6 +35,37 @@ def check_module(module_path):
                 checks += 3
     return checks
 
+def check_precise_calendar_index(module_path):
+    spec = importlib.util.spec_from_file_location("qimen_precise_calendar_regression", module_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    def no_approx(*args):
+        raise AssertionError("Precise path must derive its index from its own day pillar")
+    mod.day_ganzhi_approx = no_approx
+    mod._find_current_jieqi_sxtwl = lambda *args: "雨水"
+    for expected in range(60):
+        gz = SimpleNamespace(tg=expected % 10, dz=expected % 12)
+        day = SimpleNamespace(getYearGZ=lambda *args: gz, getMonthGZ=lambda: gz, getDayGZ=lambda: gz)
+        mod.sxtwl = SimpleNamespace(fromSolar=lambda *args: day, getShiGz=lambda *args: gz)
+        result = mod.calc_sizhu_sxtwl(2026, 2, 24, 10)
+        assert result["day_idx_60"] == expected, (module_path, expected, result)
+        assert result["day_gan"] + result["day_zhi"] == CYCLE[result["day_idx_60"]]
+    return 120
+
+def check_approximate_calendar_reference(module_path):
+    spec = importlib.util.spec_from_file_location("qimen_reference_regression", module_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    # Known date fixtures independently confirmed with the packaged LunarTS calendar.
+    cases = [(2024, 2, 4, "戊戌"), (2024, 2, 29, "癸亥"), (2024, 3, 1, "甲子"),
+             (2026, 2, 24, "己巳"), (2026, 3, 16, "己丑"),
+             (2026, 3, 26, "己亥"), (2026, 4, 15, "己未")]
+    for y, m, d, expected in cases:
+        gan, zhi, idx = mod.day_ganzhi_approx(y, m, d)
+        assert gan + zhi == expected, (module_path, y, m, d, expected, gan + zhi)
+        assert CYCLE[idx] == expected
+    return 14
+
 class FutouRegression(unittest.TestCase):
     def test_real_engine_ji_si_yushui_middle_six(self):
         repo = Path(__file__).resolve().parents[1]
@@ -54,6 +86,39 @@ class FutouRegression(unittest.TestCase):
                 self.assertEqual(jushu["元"], "中元")
                 self.assertEqual(jushu["局数"], 6)
                 self.assertEqual(jushu["阴阳遁"], "阳遁")
+
+    def test_precise_calendar_day_index_matches_own_pillar(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                check_precise_calendar_index(root / "scripts/qimen_core/calendar.py")
+
+    def test_fallback_reference_and_leap_day(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                check_approximate_calendar_reference(root / "scripts/qimen_core/calendar.py")
+
+    def test_missing_or_failed_precise_calendar_never_falls_back(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                spec = importlib.util.spec_from_file_location("qimen_no_silent_fallback", root / "scripts/qimen_core/calendar.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                mod.calc_sizhu_approx = lambda *args: self.fail("Approximate board must not be returned")
+                mod._sxtwl_available = False
+                with self.assertRaisesRegex(RuntimeError, "准确历法"):
+                    mod.calc_sizhu(2026, 2, 24, 10)
+                mod._sxtwl_available = True
+                expected = {"day_idx_60": 5, "current_jieqi": "雨水"}
+                mod.calc_sizhu_sxtwl = lambda *args: expected
+                self.assertIs(mod.calc_sizhu(2026, 2, 24, 10), expected)
+                def failed_precise(*args):
+                    raise ValueError("Synthetic precise-provider failure")
+                mod.calc_sizhu_sxtwl = failed_precise
+                with self.assertRaisesRegex(ValueError, "precise-provider"):
+                    mod.calc_sizhu(2026, 2, 24, 10)
 
     def test_repository_and_skill_mirror(self):
         repo = Path(__file__).resolve().parents[1]
