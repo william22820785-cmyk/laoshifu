@@ -2,10 +2,10 @@
 // 排盘单一入口 — 输入生辰, 输出完整 JSON (Yiqi createChart + enrichBazi)
 //
 // 用法:
-//   npx tsx run-chart.ts --year=2000 --month=1 --day=1 --hour=12 --minute=0 --gender=male
-//   可选: --isLunar=true --timeZone=8 --output=path/to/file.json
+//   node run-chart.js --year=2000 --month=1 --day=1 --hour=12 --minute=0 --gender=male
+// Raw calculation/formatting writes to stdout only. Personal file output uses session_store.py.
 //
-// 不指定 --output 则打印到 stdout
+// Raw calculation/formatting writes to stdout only. Personal file output uses session_store.py.
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
     var desc = Object.getOwnPropertyDescriptor(m, k);
@@ -45,11 +45,14 @@ function parseArgs() {
 }
 function main() {
     const args = parseArgs();
+    if (process.argv.slice(2).some(arg => /^--output(?:=|$)/.test(arg))) {
+        throw new Error('Raw engine file output retired. Use session_store.py run for consented personal artifacts.');
+    }
     const required = ['year', 'month', 'day', 'hour', 'minute', 'gender'];
     for (const k of required) {
         if (!args[k]) {
             console.error(`Missing required arg: --${k}=...`);
-            console.error('Usage: npx tsx run-chart.ts --year=2000 --month=1 --day=1 --hour=12 --minute=0 --gender=male');
+            console.error('Usage: node run-chart.js --year=2000 --month=1 --day=1 --hour=12 --minute=0 --gender=male');
             process.exit(1);
         }
     }
@@ -93,7 +96,7 @@ function main() {
     chart.bazi.enrichment = (0, enrich_1.enrichBazi)(siZhuForEnrich);
     const json = JSON.stringify(chart, null, 2);
     if (args.output) {
-        fs.writeFileSync(args.output, json, 'utf-8');
+        throw new Error('Direct personal-file writing is not supported by this raw engine entry.');
         console.error(`Chart written to ${args.output}`);
     }
     else {

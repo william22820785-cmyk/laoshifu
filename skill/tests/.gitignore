@@ -1,0 +1,4 @@
+
+# Generated local test reports and scratch artifacts; keep source fixtures tracked.
+/ci-runtime/
+/__pycache__/

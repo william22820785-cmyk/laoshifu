@@ -303,7 +303,14 @@ def main():
             validate_fusion_data(f);print(fallback_text(f['diagramData']))
         else:
             require(a.out is not None,'需要out')
-            create_bundle(f,a.out);print(str(a.out.resolve()/'attachment.md'))
+            from managed_runtime import diagram_directory
+            with diagram_directory(a.out):
+                expected_source = a.out.absolute().parent / 'fusion.json'
+                require(a.fusion.absolute() == expected_source, '图像来源必须是同一私有会谈的fusion.json')
+                from session_store import _regular
+                _regular(expected_source)
+                create_bundle(f,a.out)
+            print(str(a.out.resolve()/'attachment.md'))
     except (ValueError,OSError,KeyError,TypeError,zlib.error) as exc:
         print('[FAIL] '+str(exc),file=sys.stderr);return 1
     return 0

@@ -226,18 +226,17 @@ def run(session,kind,arguments,now=None):
     if kind not in ('birth','event') or not isinstance(arguments,list) or any(not isinstance(a,str) for a in arguments):raise SessionError('只支持本包固定排盘入口')
     allowed={'year','month','day','hour','minute','gender','calendar','isLeapMonth','verifyPillars','timeZone','market','birthPlace','birthTimezone','longitude','latitude','trueSolarTime','currentYear'} if kind=='birth' else {'question','category','method','numbers','year','month','day','hour','minute','timeZone','timeBasis','desiredOutcome','knownContext'}
     if any(not a or (a.startswith('--') and a[2:].split('=',1)[0] not in allowed) for a in arguments):raise SessionError('排盘参数未获准；输出位置由私有会谈固定')
-    with _lock(base):
-        _load(session,True,now)
-        output=session/('chart.json' if kind=='birth' else 'fusion.json')
-        if output.exists() or output.is_symlink():raise SessionError('本轮已有盘面，追问请沿用原盘，不覆盖重起')
-        script=SCRIPTS/('chart_bazi_ziwei.py' if kind=='birth' else 'liuyao_qimen_fusion.py')
-        old=os.umask(0o077) if os.name!='nt' else None
-        try:p=subprocess.run([sys.executable,str(script),*arguments,'--output='+str(output)],cwd=session,capture_output=True,text=True,encoding='utf-8',timeout=120,shell=False)
-        finally:
-            if old is not None:os.umask(old)
-        if p.returncode!=0:raise SessionError('本次排盘未成功；保留私有目录核对，不重新起卦或发起付款')
-        _regular(output)
-        return {'ok':True,'session':str(session),'output':str(output),'expiresAt':_load(session,True,now)['expiresAt']}
+    _load(session,True,now)
+    output=session/('chart.json' if kind=='birth' else 'fusion.json')
+    if output.exists() or output.is_symlink():raise SessionError('本轮已有盘面，追问请沿用原盘，不覆盖重起')
+    script=SCRIPTS/('chart_bazi_ziwei.py' if kind=='birth' else 'liuyao_qimen_fusion.py')
+    old=os.umask(0o077) if os.name!='nt' else None
+    try:p=subprocess.run([sys.executable,str(script),*arguments,'--session='+str(session),'--output='+str(output)],cwd=session,capture_output=True,text=True,encoding='utf-8',timeout=120,shell=False)
+    finally:
+        if old is not None:os.umask(old)
+    if p.returncode!=0:raise SessionError('本次排盘未成功；保留私有目录核对，不重新起卦或发起付款')
+    _regular(output)
+    return {'ok':True,'session':str(session),'output':str(output),'expiresAt':_load(session,True,now)['expiresAt']}
 
 def _inventory(session):
     files=[];dirs=[]

@@ -54,4 +54,4 @@ Los ejemplos están traducidos al español. La explicación personal sigue el id
 
 La edición de GitHub es **gratuita**, sin cuenta de pago ni compra. Tu proveedor de IA puede cobrar sus propios servicios. Los pagos de un posible servicio internacional futuro están por decidir.
 
-Se agradecen reseñas independientes, también críticas. Consulta la [guía para evaluadores](references/REVIEWER-GUIDE.md) y no publiques datos personales en incidencias. Versión del skill 4.4.5; motor 4.2.0. [Detalles en inglés](README.md) · [Licencia](LICENSE.txt).
+Se agradecen reseñas independientes, también críticas. Consulta la [guía para evaluadores](references/REVIEWER-GUIDE.md) y no publiques datos personales en incidencias. Versión del skill 4.4.6; motor 4.2.0. [Detalles en inglés](README.md) · [Licencia](LICENSE.txt).

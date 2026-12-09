@@ -1,11 +1,40 @@
 ---
 name: laoshifu
 metadata:
-  version: "4.4.5"
+  version: "4.4.6"
 description: "Laoshifu: a plain-language doorway into Chinese divination culture, with multilingual welcomes and synthetic examples. Personal readings require an explicit request and storage consent. 走近中华文化的精神世界；文化体验不收个人资料，专业名词须低于全部名词的14%。"
 ---
 
 # 老师傅 · 走近中华文化的精神世界
+
+<!-- laoshifu-hardening:begin -->
+## 正式会谈、保存和工具边界（本版修正）
+
+只有用户明确请求传统测算时才收集个人资料；写盘前先取得本次保存同意。正式个人排盘统一走下面的会谈入口，不能照后文旧开发示例绕过它：
+
+```text
+python <skill-root>/scripts/session_store.py init --base <用户可控的新私有根目录>
+python <skill-root>/scripts/session_store.py prepare --base <私有根目录> --hours 24
+```
+
+展示prepare返回的实际notice（路径、保存资料范围、期限、清理方式和不会后台自动删除），等本人同意后：
+
+```text
+python <skill-root>/scripts/session_store.py confirm --session <本次会谈目录> --notice-sha256 <本次noticeSha256> --explicit-request
+python <skill-root>/scripts/session_store.py run --session <本次会谈目录> --kind birth -- <已经核实的出生参数>
+python <skill-root>/scripts/session_store.py run --session <本次会谈目录> --kind event -- <已经核实的问题和起卦参数>
+```
+
+只执行本题对应的一种kind。输出固定为会谈内chart.json或fusion.json。四柱反查写入本次会谈/candidates.json；图像使用本次会谈/diagram-output，均不得写到安装目录或普通当前目录。直接调用正式Python排盘也须显式--session或会谈目录内的固定输出；同意缺失、过期、错误输出、已存在文件均拒绝。不能通过环境变量打开无同意的开发后门。
+
+`chart.cjs`旧不完整入口已退役，不能再以它宣称紫微或真太阳时；需要这些能力时走实际支持它们的正式引擎。个人测算不直接调用依赖cli.js；不保存文件的底层计算是算法工具，不代替完整会谈。输出前保留原双法、来源绑定、必要复核与不确定性，不增加逐轮语言审稿代理。
+
+24小时只限制继续使用；文件需用户预览清单并同意后才清理，聊天平台与备份另由各自管理。正常流程能防误调用，不是同一OS用户任意代码执行的安全沙箱；云端隔离由宿主负责，无法确认用户隔离时仅展示固定示例。
+
+仅使用本机文件读写、Python/Node和固定包内子进程排盘；本地引擎不读API密钥、不自动安装依赖、不外传个人资料、不后台常驻。工具用途与离线依赖见[运行依赖及来源](references/RUNTIME-DEPENDENCIES.md)、[机器可核对清单](references/RUNTIME-PROVENANCE.json)。不为扫描结果额外预授权Shell或网络权限。服务器付费渠道单独按原上传预览及结算同意，不混用别的商品规则。
+
+起卦默认采用明确的当地时间。为避免跨时区六爻/奇门时基不一致，本版拒绝非UTC+8的beijing模式；不能静默转换。海外用户使用local并传实际时区。
+<!-- laoshifu-hardening:end -->
 
 ## First visit: culture, story and choice / 首次文化体验
 

@@ -56,3 +56,7 @@ python <skill-root>/scripts/session_store.py cleanup --base <私有根目录绝�
 ## 名词用语审计
 
 当次解读派生的 noun-audit.json 也保存于同一已获同意的私有会谈，包含答复用语及其名词位置、词性和术语标记，与答复一起受原期限和清理预览约束。名词审计不能另行保存到源码目录或公开问题中。
+
+
+## 运行边界补充
+生成个人盘面必须使用已同意且未到期的私有会谈。旧chart.cjs退役。直接命令不能绕过会谈保存边界。工具/依赖清单见references/RUNTIME-DEPENDENCIES.md（从references内阅读时省去前缀）。有效期不是自动删除；不承诺宿主云端用户隔离。
