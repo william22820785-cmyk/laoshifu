@@ -59,3 +59,38 @@ def verify_private(path,is_directory=False):
         if not owner_allowed:raise AclError('当前用户缺少显式权限')
         return user
     finally:kernel.LocalFree(descriptor)
+
+def create_private_fd(path, flags):
+    """Create a new file with explicit owner/DACL, independent of token defaults.
+
+    Never opens or changes an existing file. The returned CRT descriptor owns
+    the handle. This also works when an elevated token defaults to group owner.
+    """
+    import os
+    import msvcrt
+    adv,kernel=_api()
+    class SECURITY_ATTRIBUTES(ctypes.Structure):
+        _fields_=[('nLength',W.DWORD),('lpSecurityDescriptor',W.LPVOID),('bInheritHandle',W.BOOL)]
+    adv.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes=[W.LPCWSTR,W.DWORD,ctypes.POINTER(W.LPVOID),W.LPVOID]
+    adv.ConvertStringSecurityDescriptorToSecurityDescriptorW.restype=W.BOOL
+    kernel.CreateFileW.argtypes=[W.LPCWSTR,W.DWORD,W.DWORD,ctypes.POINTER(SECURITY_ATTRIBUTES),W.DWORD,W.DWORD,W.HANDLE]
+    kernel.CreateFileW.restype=W.HANDLE
+    user=current_sid()
+    sddl='O:'+user+'D:P(A;;FA;;;'+user+')(A;;FA;;;SY)'
+    descriptor=W.LPVOID()
+    if not adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl,1,ctypes.byref(descriptor),None):
+        raise AclError('Cannot build private file descriptor')
+    try:
+        attrs=SECURITY_ATTRIBUTES(ctypes.sizeof(SECURITY_ATTRIBUTES),descriptor,False)
+        access=0x40000000 | (0x80000000 if flags & os.O_RDWR else 0)
+        handle=kernel.CreateFileW(str(path),access,7,ctypes.byref(attrs),1,0x00200080,None)
+        if handle==W.HANDLE(-1).value:
+            error=ctypes.get_last_error()
+            if error in (80,183):raise FileExistsError(error,'Private artifact already exists',str(path))
+            raise OSError(error,'Cannot create private artifact',str(path))
+        try:
+            return msvcrt.open_osfhandle(handle,os.O_BINARY | (os.O_RDWR if flags & os.O_RDWR else os.O_WRONLY))
+        except BaseException:
+            kernel.CloseHandle(handle)
+            raise
+    finally:kernel.LocalFree(descriptor)

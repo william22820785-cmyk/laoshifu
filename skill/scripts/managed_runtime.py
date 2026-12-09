@@ -56,7 +56,7 @@ def write_json(output,value,kind,session=None):
     with store._lock(root.parent):
         context(out,kind,root)  # Recheck consent, expiry, parents and no replacement at commit.
         flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_BINARY',0)
-        with os.fdopen(os.open(out,flags,0o600),'wb') as f:f.write(data)
+        with os.fdopen(store.open_private_exclusive(out,flags,0o600),'wb') as f:f.write(data)
         store._regular(out)
     return str(out)
 

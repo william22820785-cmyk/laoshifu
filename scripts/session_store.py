@@ -118,11 +118,23 @@ def _json(path):
     if not isinstance(value,dict):raise SessionError('会谈标记无效')
     return value
 
+
+def open_private_exclusive(path,flags,mode=0o600):
+    """CREATE_NEW with explicit current-user owner; never repairs existing files."""
+    if flags & (os.O_CREAT|os.O_EXCL) != (os.O_CREAT|os.O_EXCL):
+        raise SessionError('Exclusive private-file creation flags required')
+    if os.name=='nt':
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('laoshifu_created_acl',SCRIPTS/'private_acl.py')
+        acl=importlib.util.module_from_spec(spec);spec.loader.exec_module(acl)
+        return acl.create_private_fd(path,flags)
+    return os.open(path,flags,mode)
+
 def _write(path,value):
     if path.exists():_regular(path)
     data=json.dumps(value,ensure_ascii=False,indent=2).encode()
     temp=path.with_name('.'+uuid.uuid4().hex+'.tmp')
-    with os.fdopen(os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_BINARY',0),0o600),'wb') as f:f.write(data)
+    with os.fdopen(open_private_exclusive(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_BINARY',0),0o600),'wb') as f:f.write(data)
     os.replace(temp,path)
 
 def _root(base):
@@ -138,7 +150,7 @@ def _lock(base):
     _plain_path(p,exists=False)
     flags=os.O_RDWR|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_BINARY',0)
     try:
-        fd=os.open(p,flags|os.O_CREAT|os.O_EXCL,0o600)
+        fd=open_private_exclusive(p,flags|os.O_CREAT|os.O_EXCL,0o600)
     except FileExistsError:
         _regular(p,1024)
         # Existing locks must never use O_CREAT: a dangling link cannot create
