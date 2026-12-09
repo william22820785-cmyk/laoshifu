@@ -4,8 +4,9 @@
 时家转盘奇门（拆补法 v1.0）
 
 用法：
+    # caldata 必须由 qimen.cjs / 正常双法入口提供，包含已校准的四柱与节气。
     engine = QimenEngine()
-    pan = engine.paipan(2026, 7, 30, 12)
+    pan = engine.paipan(2026, 7, 30, 12, calendar_data=caldata)
     print(pan.to_json())
 """
 from datetime import datetime
@@ -49,15 +50,19 @@ class QimenEngine:
         Args:
             year, month, day: 公历日期
             hour, minute:     公历时间（24小时制）
+            calendar_data:    必须外传的已校准日历字典，由 qimen.cjs / 正常双法入口提供
 
         Returns:
             PanResult: 完整盘面结果
         """
         input_dt = datetime(year, month, day, hour, minute)
 
-        # Step 1: 排四柱 + 日历信息。V2 优先使用外部已校准数据，
-        # 避免运行环境缺少 sxtwl 时退回到低精度近似算法。
-        cal = calendar_data if calendar_data is not None else calendar.calc_sizhu(year, month, day, hour)
+        # Step 1: 读取外部已校准的四柱与日历信息，正式排盘不自动调用备用历法。
+        if calendar_data is None:
+            raise ValueError("必须提供已校准的 calendar_data；请通过 qimen.cjs / 正常双法入口排盘。")
+        if not isinstance(calendar_data, dict):
+            raise ValueError("calendar_data 必须为包含已校准日历字段的 dict。")
+        cal = calendar_data
         required = {
             "year_gan", "year_zhi", "month_gan", "month_zhi",
             "day_gan", "day_zhi", "hour_gan", "hour_zhi",
@@ -66,6 +71,22 @@ class QimenEngine:
         missing = sorted(required.difference(cal))
         if missing:
             raise ValueError(f"日历数据缺少字段: {', '.join(missing)}")
+
+        jieqi_name = cal["current_jieqi"]
+        if (not isinstance(jieqi_name, str) or
+                (jieqi_name not in jieqi_module.YANGDUN_JU and jieqi_name not in jieqi_module.YINDUN_JU)):
+            raise ValueError("日历数据的 current_jieqi 必须为已知的24节气之一。")
+        for pillar in ("year", "month", "day", "hour"):
+            gan, zhi = cal[pillar + "_gan"], cal[pillar + "_zhi"]
+            if (not isinstance(gan, str) or not isinstance(zhi, str) or
+                    gan not in calendar.TIANGAN or zhi not in calendar.DIZHI or
+                    gan + zhi not in calendar.JIAZI_TABLE):
+                raise ValueError(f"日历数据的 {pillar} 柱干支必须为有效的六十甲子组合。")
+        day_idx = cal["day_idx_60"]
+        if isinstance(day_idx, bool) or not isinstance(day_idx, int) or not 0 <= day_idx < 60:
+            raise ValueError("日历数据的 day_idx_60 必须为非 bool 的0..59整数。")
+        if calendar.JIAZI_TABLE[day_idx] != cal["day_gan"] + cal["day_zhi"]:
+            raise ValueError("日历数据的 day_idx_60 与日柱不一致。")
 
         sizhu = Sizhu(
             year_gan=cal["year_gan"], year_zhi=cal["year_zhi"],

@@ -1,4 +1,7 @@
-"""Read actual Windows owner/DACL using Win32; no ACL mutation or file contents."""
+"""Verify Windows owner/DACL and create new private files with explicit ownership.
+
+Does not read file contents or change the ACL/owner of existing files.
+"""
 import ctypes
 from ctypes import wintypes as W
 from functools import lru_cache
