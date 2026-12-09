@@ -10,7 +10,8 @@
 4. **主代理按命题调和**：先收齐并封存双方初读，再逐条按 subject/time/aspect 和适用条件对齐。时间或方面不同可互补，条件化必须引用真实条件证据；不得直接沿用 raw fusion.conclusions.conditions/guidance（如“先处理回头克”“先落成书面”）当最终调和条件。每项条件重新对照原盘证据与已确认事实，写明它支持哪一具体命题；用户事实保持输入来源，不伪装成盘面证据，也不凭空发明证据 ID。同主体、同时间、同方面的相反判断不能只改写为一致。检查材料是否真的支撑解释，不按年龄、体系名、强硬语气、证据条数或投票裁决。不以共识推出准确率。
 5. **最多两轮定点复核**：只向涉及的解读者发送争点 claim ID、相关原证据、对齐范围和具体核对问题；此时才可展示对方相关命题。每轮只核对漏读、对象/时间错位、条件是否成立或解释是否越界。能依据原证据纠错才 corrected；不能凭空补条件。最多两轮；所有 resolution.rounds 记录实际轮数（0/1/2），不是每条争点另获两轮。两轮后仍真冲突用 unresolved，明确该局部未定，可保留其他有依据的结论；不能强迫双方同意。
 6. **双方忠实性检查**：两位原解读者分别读最终拟稿、自己初读及涉及本法的 resolutions，只返回简短“通过/异议 + claim/resolution ID + 原证据 + 需改处”。核对有没有偷换范围、吞反证、擅加条件、升高确定性或歪曲本法。主代理记下两个实际回执与执行模式；这是宿主运行记录，不新增 review schema 字段。该检查不是第三轮辩论；异议只按原证据保守修正文稿/档案并再检查，仍需新论据才能解释的地方留 unresolved。任一回执缺失或存在未处理的忠实性异议，不能标完成。
-7. **落盘与交付**：写 review.json、response.txt、需要的 public-notes.json；birth 的 consultation-plan.json.conclusions 与 review.conclusions 深度相等，其他计划字段保留。实际新解读都向校验器传 --review；付费 paid_client.py validate 也传 --review，并绑定这份档案哈希。校验失败不静默退回无 review 路径。图像和公开术语始终核对原盘；成功后主代理按详解标准做公开语义二读，只呈现统一判断、简短依据、支持的条件与具体未定处。机器检查不证明解释正确或预测应验。
+7. **落盘与交付**：在已同意且有效的私有会谈内写 review.json、response.txt、需要的 public-notes.json；birth 的 consultation-plan.json.conclusions 与 review.conclusions 深度相等，其他计划字段保留。实际新解读都向对应本地校验器传 --review，原盘与复核档案按哈希关联。校验失败就修正后重试，不静默退回无 review 路径。图像和公开术语始终核对原盘；成功后主代理按详解标准做公开语义二读，只呈现统一判断、简短依据、支持的条件与具体未定处。机器检查不证明解释正确或预测应验。
+本发行形态采用随包的本地双法交付校验，不包含外部paid_client.py，不运行present/settle，不在解读后另收1.99元。若本商品有订阅或一次性购买要求，权益和原价格仅由本商品平台处理。
 
 初读任务可直接使用以下模板（主代理替换方括号，禁止混入另一法初读）：
 
@@ -294,4 +295,6 @@ python <free-skill-root>/scripts/diagram_render.py --fusion=fusion.json --out=di
 node <skill-root>/scripts/validate-liuyao-qimen-consultation.cjs --fusion=fusion.json --review=event-review.json --response=response.txt --detail=standard --diagramMode=image --diagramBundle=diagram-output/manifest.json
 ```
 
-按需要准备真实术语的 public-notes.json，并给上面命令加 --publicNotes=public-notes.json。付费正式交付最终仍须 paid_client.py validate --state <原状态目录> --review <review.json> --response <response.txt>，birth 同时传 --plan；单跑底层校验不建立客户端 validated 状态。完整呈现后才可 present；只有用户明确表示基本准确并同意结算，才可 settle，金额仍为1.99元。上传确认和 legacy 恢复见本包支付/交付说明。
+按需要准备真实术语的 public-notes.json，并给上面命令加 --publicNotes=public-notes.json；birth 同时向本地校验器提供 consultation-plan.json。
+
+本发行形态采用随包的本地双法交付校验，不包含外部paid_client.py，不运行present/settle，不在解读后另收1.99元。若本商品有订阅或一次性购买要求，权益和原价格仅由本商品平台处理。
