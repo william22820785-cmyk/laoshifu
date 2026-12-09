@@ -1,7 +1,7 @@
 ---
 name: laoshifu
 metadata:
-  version: "4.4.7"
+  version: "4.4.8"
 description: "Laoshifu: a plain-language doorway into Chinese divination culture, with multilingual welcomes and synthetic examples. Personal readings require an explicit request and storage consent. 走近中华文化的精神世界；文化体验不收个人资料，专业名词须低于全部名词的14%。"
 ---
 
@@ -357,7 +357,7 @@ node <skill-root>/scripts/validate-liuyao-qimen-consultation.cjs \
 
 - 日期、闰月或字段错误：询问用户修正。
 - 接近节气或时辰边界：优先核对出生地、经度和时间来源。
-- 与其他软件不一致：内部比较历法、晚子时、真太阳时、立春换年和流派设置；对用户只说明需要重新核准出生资料。
+- 与其他软件不一致：核对已确认资料、历法、晚子时、真太阳时、立春换年、流派设置及工具能力；如实说明已查明的具体差异及其影响。原因未知就说尚未查明，不归咎用户；只有资料确有疑点时才请用户核准必要项。
 - 用户否认校盘判断：记录否认，检查输入，不能强行圆回。
 
 ## 旧技术报告

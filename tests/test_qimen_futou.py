@@ -1,0 +1,65 @@
+"""Regression: documented Jia/Ji futou anchors cover every day of the 60-cycle."""
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+import unittest
+
+STEMS = "甲乙丙丁戊己庚辛壬癸"
+BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
+# Independent branch-class oracle from the received Yuan/Shi-family rule:
+# 子午卯酉 upper; 寅申巳亥 middle; 辰戌丑未 lower. Do not copy FUTOU_MAP.
+BRANCH_YUAN = {branch: yuan for yuan, group in enumerate(["子午卯酉", "寅申巳亥", "辰戌丑未"]) for branch in group}
+CYCLE = [STEMS[i % 10] + BRANCHES[i % 12] for i in range(60)]
+
+def check_module(module_path):
+    spec = importlib.util.spec_from_file_location("qimen_futou_regression", module_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    expected = {i: BRANCH_YUAN[label[1]] for i, label in enumerate(CYCLE) if label[0] in "甲己"}
+    assert mod.FUTOU_MAP == expected, (str(module_path), mod.FUTOU_MAP, expected)
+    checks = 1
+    for anchor, yuan in expected.items():
+        for offset in range(5):
+            day = (anchor + offset) % 60
+            for wrap in (-120, -60, 0, 60, 120):
+                assert mod.determine_yuan(day + wrap) == yuan, (str(module_path), CYCLE[day], yuan)
+                checks += 1
+            for term, numbers, yang in [("冬至", [1, 7, 4], True), ("夏至", [9, 3, 6], False)]:
+                result = mod.get_jushu(term, day)
+                assert result["yuan"] == ["上元", "中元", "下元"][yuan]
+                assert result["ju_num"] == numbers[yuan] and result["is_yang"] is yang
+                assert mod.determine_ju_num(term, yuan) == (numbers[yuan], yang)
+                checks += 3
+    return checks
+
+class FutouRegression(unittest.TestCase):
+    def test_real_engine_ji_si_yushui_middle_six(self):
+        repo = Path(__file__).resolve().parents[1]
+        # Synthetic calendar request for 2026-02-24 10:00 (己巳, 雨水).
+        request = {"question": "合成符头回归", "qimenLocalTime": {
+            "year": 2026, "month": 2, "day": 24, "hour": 10, "minute": 0},
+            "calendar": {"year_gan": "丙", "year_zhi": "午", "month_gan": "庚",
+                "month_zhi": "寅", "day_gan": "己", "day_zhi": "巳",
+                "hour_gan": "己", "hour_zhi": "巳", "day_idx_60": 5,
+                "current_jieqi": "雨水"}}
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                result = subprocess.run([sys.executable, str(root / "scripts/qimen_core/bridge.py")],
+                    input=json.dumps(request, ensure_ascii=False).encode("utf-8"),
+                    capture_output=True, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
+                jushu = json.loads(result.stdout)["pan"]["jushu"]
+                self.assertEqual(jushu["元"], "中元")
+                self.assertEqual(jushu["局数"], 6)
+                self.assertEqual(jushu["阴阳遁"], "阳遁")
+
+    def test_repository_and_skill_mirror(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                check_module(root / "scripts/qimen_core/jieqi.py")
+
+if __name__ == "__main__":
+    unittest.main()
