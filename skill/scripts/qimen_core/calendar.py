@@ -160,11 +160,8 @@ def calc_sizhu_sxtwl(year: int, month: int, day: int, hour: int) -> dict:
     # 时柱
     hgz = sxtwl.getShiGz(dgz.tg, hour)
 
-    # 日柱60甲子序号
-    day_idx_60 = (dgz.tg * 6 + dgz.dz * 5) % 60  # 近似，用jiazi table反向查找
-
-    # 更可靠的方式：从已知基准日推算
-    day_idx_60 = day_ganzhi_approx(year, month, day)[2]
+    # 精确路径的序号必须与 sxtwl 返回的同一日柱一致。
+    day_idx_60 = JIAZI_TABLE.index(TIANGAN[dgz.tg] + DIZHI[dgz.dz])
 
     # 查找当前所在节气
     current_jieqi = _find_current_jieqi_sxtwl(solar_day, year, month, day, hour)

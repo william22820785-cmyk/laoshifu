@@ -3,6 +3,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+from types import SimpleNamespace
 from pathlib import Path
 import unittest
 
@@ -34,6 +35,23 @@ def check_module(module_path):
                 checks += 3
     return checks
 
+def check_precise_calendar_index(module_path):
+    spec = importlib.util.spec_from_file_location("qimen_precise_calendar_regression", module_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    def no_approx(*args):
+        raise AssertionError("Precise path must derive its index from its own day pillar")
+    mod.day_ganzhi_approx = no_approx
+    mod._find_current_jieqi_sxtwl = lambda *args: "雨水"
+    for expected in range(60):
+        gz = SimpleNamespace(tg=expected % 10, dz=expected % 12)
+        day = SimpleNamespace(getYearGZ=lambda *args: gz, getMonthGZ=lambda: gz, getDayGZ=lambda: gz)
+        mod.sxtwl = SimpleNamespace(fromSolar=lambda *args: day, getShiGz=lambda *args: gz)
+        result = mod.calc_sizhu_sxtwl(2026, 2, 24, 10)
+        assert result["day_idx_60"] == expected, (module_path, expected, result)
+        assert result["day_gan"] + result["day_zhi"] == CYCLE[result["day_idx_60"]]
+    return 120
+
 class FutouRegression(unittest.TestCase):
     def test_real_engine_ji_si_yushui_middle_six(self):
         repo = Path(__file__).resolve().parents[1]
@@ -54,6 +72,12 @@ class FutouRegression(unittest.TestCase):
                 self.assertEqual(jushu["元"], "中元")
                 self.assertEqual(jushu["局数"], 6)
                 self.assertEqual(jushu["阴阳遁"], "阳遁")
+
+    def test_precise_calendar_day_index_matches_own_pillar(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                check_precise_calendar_index(root / "scripts/qimen_core/calendar.py")
 
     def test_repository_and_skill_mirror(self):
         repo = Path(__file__).resolve().parents[1]
