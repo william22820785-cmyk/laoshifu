@@ -1,8 +1,8 @@
 "use strict";
 // 把 run-chart.ts 的 JSON 输出转成文墨天机风格树状文本
 // 用法:
-//   npx tsx dump-text.ts --input=chart.json [--output=chart.txt]
-//   不指定 --output 则打印到 stdout
+// Raw calculation/formatting writes to stdout only. Personal file output uses session_store.py.
+// Raw calculation/formatting writes to stdout only. Personal file output uses session_store.py.
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
     var desc = Object.getOwnPropertyDescriptor(m, k);
@@ -235,8 +235,11 @@ function dumpBazi(b, bi) {
 }
 function main() {
     const args = parseArgs();
+    if (process.argv.slice(2).some(arg => /^--output(?:=|$)/.test(arg))) {
+        throw new Error('Raw engine file output retired. Use session_store.py run for consented personal artifacts.');
+    }
     if (!args.input) {
-        console.error('Usage: npx tsx dump-text.ts --input=chart.json [--output=chart.txt]');
+        console.error('Usage: node dump-text.js --input=chart.json');
         process.exit(1);
     }
     const chart = JSON.parse(fs.readFileSync(args.input, 'utf-8'));
@@ -246,7 +249,7 @@ function main() {
     lines.push(...dumpBazi(chart.bazi, bi));
     const text = lines.join('\n');
     if (args.output) {
-        fs.writeFileSync(args.output, text, 'utf-8');
+        throw new Error('Direct personal-file writing is not supported by this raw engine entry.');
         console.error(`Text dump written to ${args.output}`);
     }
     else {

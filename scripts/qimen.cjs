@@ -125,7 +125,9 @@ function runPython(script, payload) {
 }
 
 function main() {
+  const { checkOutput, writeJSON } = require('./managed-output.cjs');
   const args = parseArgs(process.argv.slice(2));
+  checkOutput(args.output, 'primitive');
   if (!args.question || !args.question.trim()) throw new Error('缺少参数: --question=具体事项');
   if (args.question.trim().length > 500) throw new Error('--question 不得超过 500 字');
   if (!args.output) throw new Error('缺少参数: --output=qimen-chart.json');
@@ -185,7 +187,7 @@ function main() {
     basisComparison,
     ...inner,
   };
-  fs.writeFileSync(path.resolve(args.output), JSON.stringify(document, null, 2), 'utf8');
+  writeJSON(args.output, document, 'primitive');
   process.stdout.write(
     `奇门排盘完成（时基 ${timeBasis}）：${document.pan.jushu['阴阳遁']}${document.pan.jushu['局数']}局 `
     + `${document.pan.jushu['节气']}${document.pan.jushu['元']}`

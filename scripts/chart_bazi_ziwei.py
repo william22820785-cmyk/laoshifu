@@ -70,6 +70,7 @@ def parse_args():
     p.add_argument('--latitude', type=float, default=None)
     p.add_argument('--trueSolarTime', choices=['true', 'false'], default='false')
     p.add_argument('--currentYear', type=int, default=datetime.now().year)
+    p.add_argument('--session', default=None, help='Consented private session; use session_store.py run')
     p.add_argument('--output', default='chart.json')
     return p.parse_args()
 
@@ -196,6 +197,8 @@ def build_evidence(rc):
 
 
 def build_chart(args):
+    from managed_runtime import check, write_json
+    check(args.output, "birth", getattr(args, "session", None))
     rc = call_run_chart(args)
     bz = rc['bazi']
     zw = rc.get('ziwei', {})
@@ -270,8 +273,7 @@ def build_chart(args):
         },
     }
 
-    with open(args.output, 'w', encoding='utf-8') as f:
-        json.dump(chart, f, ensure_ascii=False, indent=2)
+    write_json(args.output, chart, "birth", getattr(args, "session", None))
     print(f"[OK] Chart saved to {args.output}")
     print(f"     四柱: {pillars['formatted']}")
     print(f"     引擎: bazi-ziwei-skill/run-chart")

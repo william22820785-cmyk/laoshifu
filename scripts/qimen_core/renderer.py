@@ -216,28 +216,7 @@ body{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;backg
 """
 
 
-if __name__ == "__main__":
-    import argparse
-    p = argparse.ArgumentParser(description="奇门遁甲可视化排盘")
-    p.add_argument("--year", type=int)
-    p.add_argument("--month", type=int)
-    p.add_argument("--day", type=int)
-    p.add_argument("--hour", type=int)
-    p.add_argument("--minute", type=int, default=0)
-    p.add_argument("--question", type=str, default="综合", help="所问之事")
-    p.add_argument("--output", type=str, default="qimen_pan.html")
-    args = p.parse_args()
-    sys.path.insert(0, str(Path(__file__).parent.parent))
-    from engine import QimenEngine
-    from qimen_duanju.engine import DuanjuEngine
-    if args.year:
-        pan = QimenEngine().paipan(args.year, args.month, args.day, args.hour, args.minute)
-    else:
-        now = datetime.now()
-        pan = QimenEngine().paipan(now.year, now.month, now.day, now.hour, now.minute)
-    engine = DuanjuEngine()
-    report = engine.duanju(pan, args.question)
-    html = render(pan, report)
-    with open(args.output, 'w', encoding='utf-8') as f:
-        f.write(html)
-    print("OK: " + args.output)
+if __name__ == '__main__':
+    import sys
+    sys.stderr.write('Legacy standalone report writer retired; use session_store.py run --kind event.\n')
+    sys.exit(2)

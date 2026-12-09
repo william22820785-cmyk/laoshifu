@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const os=require('node:os');
 const crypto=require('node:crypto');
 const {spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');
@@ -110,7 +111,25 @@ for(const [name,mutate] of [
 for(const pkg of ['.','skill']){
  test(`${pkg}: legacy event path retains forced tentative and 两种 check`,()=>{const d=dossier();d.source.conclusions=d.review.conclusions.map(c=>{const x=clone(c);delete x.resolution_ids;delete x.uncertainty;return x;});rebind(d);const r=cli(d,pkg,false);assert.equal(r.status,1);assert.match(r.stdout,/tentative|两种/);});
  test(`${pkg}: original engine event passes legacy validation`,()=>{const d=dossier();d.options.response=d.source.conclusions.flatMap(c=>[c.verdict,c.timing,...c.conditions,...c.guidance]).join('\n');const r=cli(d,pkg,false);assert.equal(r.status,1);assert.match(r.stdout,/publicNotes/);});
- test(`${pkg}: legacy birth path remains available`,()=>{const d=dossier('birth');delete d.options.plan.conclusions[0].resolution_ids;delete d.options.plan.conclusions[0].uncertainty;const r=cli(d,pkg,false);assert.equal(r.status,0,r.stdout+r.stderr);});
+ test(`${pkg}: legacy birth calculator is retired with migration guidance and no output`,()=>{
+  // Retain the original delivery-validator assertion: it is independent of
+  // the retired chart.cjs calculator and does not write personal artifacts.
+  const d=dossier('birth');delete d.options.plan.conclusions[0].resolution_ids;delete d.options.plan.conclusions[0].uncertainty;
+  const validated=cli(d,pkg,false);assert.equal(validated.status,0,validated.stdout+validated.stderr);
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'laoshifu-legacy-ci-'));
+  try{
+   const existing=path.join(temp,'existing.json');fs.writeFileSync(existing,'preserve fixture');
+   for(const output of [[],['--output='+path.join(temp,'chart.json')],['--output='+existing]]){
+    const result=spawnSync(process.execPath,[path.join(root,pkg,'scripts/chart.cjs'),'--year=2000','--month=2','--day=4','--hour=12',...output],{cwd:temp,encoding:'utf8',windowsHide:true});
+    assert.ifError(result.error);assert.equal(result.status,2,result.stdout+result.stderr);assert.equal(result.stdout,'');
+    assert.match(result.stderr,/退役/);assert.match(result.stderr,/retired/i);
+    for(const migration of ['session_store.py','init','prepare','confirm','run','--kind birth'])assert.ok(result.stderr.includes(migration),migration);
+    assert.deepEqual(fs.readdirSync(temp),['existing.json']);assert.equal(fs.readFileSync(existing,'utf8'),'preserve fixture');
+   }
+  }finally{
+   assert.equal(path.dirname(path.resolve(temp)),path.resolve(os.tmpdir()));fs.rmSync(temp,{recursive:true});
+  }
+ });
 }
 test('root and skill mirror scripts remain identical',()=>{for(const name of ['dual-review.cjs','validate-consultation.cjs','validate-liuyao-qimen-consultation.cjs'])assert.deepEqual(fs.readFileSync(path.join(root,'scripts',name)),fs.readFileSync(path.join(root,'skill/scripts',name)));});
 

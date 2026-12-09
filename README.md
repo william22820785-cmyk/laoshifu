@@ -68,7 +68,7 @@ Try the birth and contract previews, compare two languages, then inspect the inp
 
 **The GitHub edition is free.** It has no checkout, payment key or paid account requirement. Your AI host may charge its own model or subscription fees. Overseas payment options for a future paid service are undecided and do not affect access to this edition.
 
-Skill release: **4.4.5**. Chart engine: **4.2.0**; this update improves localization and input handling, without claiming better predictive accuracy. See [changes](CHANGELOG.md), [Chinese usage details](references/TRY-IT.md), [cross-cultural rules](references/INTERNATIONAL.md), and [license](LICENSE.txt).
+Skill release: **4.4.7**. Chart engine: **4.2.0**; this update improves localization and input handling, without claiming better predictive accuracy. See [changes](CHANGELOG.md), [Chinese usage details](references/TRY-IT.md), [cross-cultural rules](references/INTERNATIONAL.md), and [license](LICENSE.txt).
 
 ## If you would like the traditional method names
 
@@ -77,3 +77,7 @@ Each introduction brings together a documented historical stream and its inherit
 Birth readings use BaZi and Zi Wei Dou Shu. One organizes a birth date and time into a traditional pattern; the other offers a star-chart perspective. Event readings use Liu Yao and Qi Men Dun Jia to look at one specific question from two symbolic perspectives. Each reading explains its view and limits, and keeps disagreements visible. Their predictions are not scientifically established.
 
 The [cultural guide](references/CULTURAL-NARRATIVE.md) explains how stories and classical ideas enter the experience. Public explanations keep specialist noun mentions below 14% of all noun mentions, with reviewed annotations and reproducible counting.
+
+
+## 运行边界补充
+生成个人盘面必须使用已同意且未到期的私有会谈。旧chart.cjs退役。直接命令不能绕过会谈保存边界。工具/依赖清单见references/RUNTIME-DEPENDENCIES.md（从references内阅读时省去前缀）。有效期不是自动删除；不承诺宿主云端用户隔离。

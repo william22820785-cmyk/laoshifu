@@ -82,8 +82,11 @@ function fourPillarsAt(year, month, day, sample) {
 }
 
 function main() {
+  const { checkOutput, writeJSON } = require('./managed-output.cjs');
   const args = parseArgs();
-  if (!args.pillars || !args.startYear || !args.endYear || !args.output) {
+  const output = args.output === undefined ? 'candidates.json' : args.output;
+  checkOutput(output, 'auxiliary');
+  if (!args.pillars || !args.startYear || !args.endYear) {
     fail('用法: node resolve-pillars.cjs --pillars="甲辰 丙寅 戊戌 甲子" --startYear=2024 --endYear=2024 --output=candidates.json');
   }
   const targetPillars = args.pillars.trim().replace(/\s+/g, ' ');
@@ -92,7 +95,6 @@ function main() {
   const startYear = parseYear(args.startYear, '--startYear');
   const endYear = parseYear(args.endYear, '--endYear');
   if (endYear < startYear) fail('--endYear 不能早于 --startYear');
-  const output = path.resolve(args.output);
 
   const candidates = [];
   const seen = new Set();
@@ -125,7 +127,7 @@ function main() {
     count: candidates.length,
     candidates,
   };
-  fs.writeFileSync(output, JSON.stringify(result, null, 2), 'utf8');
+  writeJSON(output, result, 'auxiliary');
   if (candidates.length === 0) {
     console.log(`[WARN] No candidates found for "${targetPillars}" (${startYear}-${endYear})`);
     process.exitCode = 1;

@@ -118,11 +118,23 @@ def _json(path):
     if not isinstance(value,dict):raise SessionError('会谈标记无效')
     return value
 
+
+def open_private_exclusive(path,flags,mode=0o600):
+    """CREATE_NEW with explicit current-user owner; never repairs existing files."""
+    if flags & (os.O_CREAT|os.O_EXCL) != (os.O_CREAT|os.O_EXCL):
+        raise SessionError('Exclusive private-file creation flags required')
+    if os.name=='nt':
+        import importlib.util
+        spec=importlib.util.spec_from_file_location('laoshifu_created_acl',SCRIPTS/'private_acl.py')
+        acl=importlib.util.module_from_spec(spec);spec.loader.exec_module(acl)
+        return acl.create_private_fd(path,flags)
+    return os.open(path,flags,mode)
+
 def _write(path,value):
     if path.exists():_regular(path)
     data=json.dumps(value,ensure_ascii=False,indent=2).encode()
     temp=path.with_name('.'+uuid.uuid4().hex+'.tmp')
-    with os.fdopen(os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_BINARY',0),0o600),'wb') as f:f.write(data)
+    with os.fdopen(open_private_exclusive(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_BINARY',0),0o600),'wb') as f:f.write(data)
     os.replace(temp,path)
 
 def _root(base):
@@ -138,7 +150,7 @@ def _lock(base):
     _plain_path(p,exists=False)
     flags=os.O_RDWR|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_BINARY',0)
     try:
-        fd=os.open(p,flags|os.O_CREAT|os.O_EXCL,0o600)
+        fd=open_private_exclusive(p,flags|os.O_CREAT|os.O_EXCL,0o600)
     except FileExistsError:
         _regular(p,1024)
         # Existing locks must never use O_CREAT: a dangling link cannot create
@@ -226,18 +238,17 @@ def run(session,kind,arguments,now=None):
     if kind not in ('birth','event') or not isinstance(arguments,list) or any(not isinstance(a,str) for a in arguments):raise SessionError('只支持本包固定排盘入口')
     allowed={'year','month','day','hour','minute','gender','calendar','isLeapMonth','verifyPillars','timeZone','market','birthPlace','birthTimezone','longitude','latitude','trueSolarTime','currentYear'} if kind=='birth' else {'question','category','method','numbers','year','month','day','hour','minute','timeZone','timeBasis','desiredOutcome','knownContext'}
     if any(not a or (a.startswith('--') and a[2:].split('=',1)[0] not in allowed) for a in arguments):raise SessionError('排盘参数未获准；输出位置由私有会谈固定')
-    with _lock(base):
-        _load(session,True,now)
-        output=session/('chart.json' if kind=='birth' else 'fusion.json')
-        if output.exists() or output.is_symlink():raise SessionError('本轮已有盘面，追问请沿用原盘，不覆盖重起')
-        script=SCRIPTS/('chart_bazi_ziwei.py' if kind=='birth' else 'liuyao_qimen_fusion.py')
-        old=os.umask(0o077) if os.name!='nt' else None
-        try:p=subprocess.run([sys.executable,str(script),*arguments,'--output='+str(output)],cwd=session,capture_output=True,text=True,encoding='utf-8',timeout=120,shell=False)
-        finally:
-            if old is not None:os.umask(old)
-        if p.returncode!=0:raise SessionError('本次排盘未成功；保留私有目录核对，不重新起卦或发起付款')
-        _regular(output)
-        return {'ok':True,'session':str(session),'output':str(output),'expiresAt':_load(session,True,now)['expiresAt']}
+    _load(session,True,now)
+    output=session/('chart.json' if kind=='birth' else 'fusion.json')
+    if output.exists() or output.is_symlink():raise SessionError('本轮已有盘面，追问请沿用原盘，不覆盖重起')
+    script=SCRIPTS/('chart_bazi_ziwei.py' if kind=='birth' else 'liuyao_qimen_fusion.py')
+    old=os.umask(0o077) if os.name!='nt' else None
+    try:p=subprocess.run([sys.executable,str(script),*arguments,'--session='+str(session),'--output='+str(output)],cwd=session,capture_output=True,text=True,encoding='utf-8',timeout=120,shell=False)
+    finally:
+        if old is not None:os.umask(old)
+    if p.returncode!=0:raise SessionError('本次排盘未成功；保留私有目录核对，不重新起卦或发起付款')
+    _regular(output)
+    return {'ok':True,'session':str(session),'output':str(output),'expiresAt':_load(session,True,now)['expiresAt']}
 
 def _inventory(session):
     files=[];dirs=[]

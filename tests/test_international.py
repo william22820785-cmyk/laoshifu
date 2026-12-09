@@ -5,6 +5,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import birth_location
+from managed_fixture import managed_session
 
 def preview():
     spec = importlib.util.spec_from_file_location('preview_i18n', ROOT / 'scripts/preview_examples.py')
@@ -83,9 +84,9 @@ class InternationalTimeTests(unittest.TestCase):
 
     def test_fractional_event_offsets_reach_both_engines(self):
         for offset in (5.5, 5.75):
-            with self.subTest(offset=offset), tempfile.TemporaryDirectory() as tmp:
-                path = Path(tmp)/'fusion.json'
-                result = subprocess.run([sys.executable, str(ROOT/'scripts/liuyao_qimen_fusion.py'), '--question=Will the contract be signed this month?', '--category=career', '--method=numbers', '--numbers=12,35,8', '--year=2026', '--month=11', '--day=2', '--hour=9', '--minute=30', f'--timeZone={offset}', f'--output={path}'], capture_output=True, encoding='utf-8')
+            with self.subTest(offset=offset), managed_session(ROOT/'scripts') as session:
+                path = session/'fusion.json'
+                result = subprocess.run([sys.executable, str(ROOT/'scripts/liuyao_qimen_fusion.py'), '--question=Will the contract be signed this month?', '--category=career', '--method=numbers', '--numbers=12,35,8', '--year=2026', '--month=11', '--day=2', '--hour=9', '--minute=30', f'--timeZone={offset}', f'--session={session}', f'--output={path}'], capture_output=True, encoding='utf-8')
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertTrue(path.is_file())
                 data = json.loads(path.read_text(encoding='utf-8'))

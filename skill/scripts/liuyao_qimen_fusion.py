@@ -20,6 +20,7 @@ if hasattr(sys.stdout, 'reconfigure'):
 # ── 自包含运行时 ──
 SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT_ROOT = os.path.dirname(os.path.abspath(__file__))
+_CURRENT_EVENT_SESSION = None
 
 
 def _node_command():
@@ -48,10 +49,13 @@ def _run_local_chart(script_name, args):
     script = os.path.join(SCRIPT_ROOT, script_name)
     if not os.path.isfile(script):
         raise RuntimeError(f"技能包缺少内置排盘脚本: {script_name}")
-    with tempfile.TemporaryDirectory(prefix="laoshifu-event-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="laoshifu-event-", dir=_CURRENT_EVENT_SESSION) as tmp:
+        from pathlib import Path
+        from session_store import _permissions
+        _permissions([Path(tmp)], secure=True)
         output = os.path.join(tmp, "chart.json")
         command = [_node_command(), script, *args, f"--output={output}"]
-        proc = subprocess.run(command, cwd=SKILL_ROOT, capture_output=True, text=True, encoding="utf-8")
+        proc = subprocess.run(command, cwd=SKILL_ROOT, capture_output=True, text=True, encoding="utf-8", timeout=90, shell=False)
         if proc.returncode != 0:
             detail = (proc.stderr or proc.stdout or "未知错误").strip()
             raise RuntimeError(f"{script_name} 运行失败: {detail}")
@@ -852,7 +856,7 @@ def run_self_test():
         {
             'question': '这个月要不要换工作', 'category': 'career',
             'method': 'time', 'numbers': None, 'year': 2026, 'month': 9,
-            'day': 20, 'hour': 10, 'minute': 30, 'time_zone': -3, 'time_basis': 'beijing',
+            'day': 20, 'hour': 10, 'minute': 30, 'time_zone': 8, 'time_basis': 'beijing',
             'desired_outcome': '',
         },
     ]
@@ -994,6 +998,28 @@ def _rule_case_tests():
     return failures
 
 
+def managed_self_test():
+    """Fixed synthetic cases use the same consent/private-temp rules; no bypass."""
+    from pathlib import Path
+    import session_store as store
+    global _CURRENT_EVENT_SESSION
+    previous = _CURRENT_EVENT_SESSION
+    with tempfile.TemporaryDirectory(prefix="laoshifu-synthetic-test-") as work:
+        base = Path(work).absolute() / 'private'
+        store.init_root(base)
+        prepared = store.prepare(base, 1)
+        session = Path(prepared['session'])
+        # Test fixtures below are fixed literals; no user input is substituted.
+        store.confirm(session, prepared['noticeSha256'], explicit_request=True)
+        _CURRENT_EVENT_SESSION = str(session)
+        try:
+            return run_self_test()
+        finally:
+            plan = store.cleanup_plan(base, session.name, include_active=True)
+            store.cleanup(base, plan['planSha256'], session.name, include_active=True)
+            _CURRENT_EVENT_SESSION = previous
+
+
 def main():
     parser = argparse.ArgumentParser(description='六爻+奇门双法融合算事')
     parser.add_argument('--question', help='所问之事')
@@ -1009,12 +1035,13 @@ def main():
     parser.add_argument('--timeBasis', dest='timeBasis', default='local', choices=['local', 'beijing'], help='起卦时基：local=用户所在地，beijing=北京时')
     parser.add_argument('--desiredOutcome', dest='desiredOutcome', default='', help='用户想确认的具体结果')
     parser.add_argument('--knownContext', dest='knownContext', action='append', default=[], help='用户明确说过的现实背景，可重复')
+    parser.add_argument('--session', default=None, help='Consented private session; use session_store.py run')
     parser.add_argument('--output', default='fusion.json')
     parser.add_argument('--self-test', dest='self_test', action='store_true', help='跑固定输入回归，验证分级与交付门禁')
 
     args = parser.parse_args()
     if args.self_test:
-        sys.exit(run_self_test())
+        sys.exit(managed_self_test())
     if not (-12 <= args.timeZone <= 14) or args.timeZone * 4 != round(args.timeZone * 4):
         parser.error('--timeZone must be in -12..14 in 15-minute increments')
     if not args.question:
@@ -1022,6 +1049,13 @@ def main():
     for field in ('year', 'month', 'day', 'hour'):
         if getattr(args, field) is None:
             parser.error(f'缺少 --{field}')
+
+    if getattr(args, 'timeBasis', 'local') == 'beijing' and args.timeZone != 8:
+        parser.error('Cross-timezone beijing fusion is not supported; use local with the actual timezone / 跨时区请使用local')
+    from managed_runtime import check, write_json
+    check(args.output, "event", args.session)
+    global _CURRENT_EVENT_SESSION
+    _CURRENT_EVENT_SESSION = check(args.output, "event", args.session)["session"]
 
     dt = datetime(args.year, args.month, args.day, args.hour, args.minute)
 
@@ -1055,8 +1089,7 @@ def main():
         sys.exit(1)
 
     # 写入结果
-    with open(args.output, 'w', encoding='utf-8') as f:
-        json.dump(result, f, ensure_ascii=False, indent=2)
+    write_json(args.output, result, "event", args.session)
 
     primary = result['conclusions'][0]
     print(f"Fusion complete → {args.output}")

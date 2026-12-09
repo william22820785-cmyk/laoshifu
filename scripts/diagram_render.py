@@ -245,13 +245,23 @@ def create_bundle(fusion,out):
     data=fusion['diagramData']
     png=render_png(data);text=fallback_text(data)
     out.mkdir(parents=True)
-    (out/'diagram.png').write_bytes(png)
-    (out/'fallback.txt').write_text(text+'\n',encoding='utf-8')
-    (out/'attachment.md').write_text(image_snippet(out)+'\n',encoding='utf-8')
+    # Create the new bundle as current-user private on every supported Windows
+    # Python, including elevated tokens and versions that ignore mode=0o700.
+    from session_store import _permissions, open_private_exclusive, _regular
+    import os
+    _permissions([out], secure=True)
     manifest={'schemaVersion':'laoshifu-diagram-bundle.v1','rendererVersion':1,
               'sourceSha256':source_hash(fusion),'imageSha256':hashlib.sha256(png).hexdigest(),
               'width':WIDTH*2,'height':HEIGHT*2}
-    (out/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
+    files={'diagram.png':png, 'fallback.txt':(text+'\n').encode('utf-8'),
+           'attachment.md':(image_snippet(out)+'\n').encode('utf-8'),
+           'manifest.json':(json.dumps(manifest,indent=2)+'\n').encode('utf-8')}
+    for name,data in files.items():
+        target=out/name
+        flags=os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_BINARY',0)
+        with os.fdopen(open_private_exclusive(target,flags,0o600),'wb') as handle:
+            handle.write(data)
+        _regular(target)
     return manifest
 
 
@@ -303,7 +313,14 @@ def main():
             validate_fusion_data(f);print(fallback_text(f['diagramData']))
         else:
             require(a.out is not None,'需要out')
-            create_bundle(f,a.out);print(str(a.out.resolve()/'attachment.md'))
+            from managed_runtime import diagram_directory
+            with diagram_directory(a.out):
+                expected_source = a.out.absolute().parent / 'fusion.json'
+                require(a.fusion.absolute() == expected_source, '图像来源必须是同一私有会谈的fusion.json')
+                from session_store import _regular
+                _regular(expected_source)
+                create_bundle(f,a.out)
+            print(str(a.out.resolve()/'attachment.md'))
     except (ValueError,OSError,KeyError,TypeError,zlib.error) as exc:
         print('[FAIL] '+str(exc),file=sys.stderr);return 1
     return 0

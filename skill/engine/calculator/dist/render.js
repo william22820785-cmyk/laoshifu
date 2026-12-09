@@ -2,11 +2,11 @@
 // 渲染脚本: 算法 JSON + 分析 JSON + 模板 → 单文件 HTML
 //
 // 用法:
-//   npx tsx render.ts \
+//   node render.js \
 //     --chart=path/to/chart.json \
 //     --analysis=path/to/analysis.json \
 //     --template=../templates/report-zonghe-poster.html \
-//     --output=path/to/output.html
+// Raw calculation/formatting writes to stdout only. Personal file output uses session_store.py.
 //
 // chart.json: run-chart.ts 的输出 (算法层)
 // analysis.json: LLM 按 zonghe-poster.md schema 输出的 JSON
@@ -93,7 +93,8 @@ function chartToFlat(chart, currentYear) {
     const tc = en?.调候用神 || [];
     out['core.tiaohou.0'] = tc[0] || '-';
     out['core.tiaohou.1'] = tc[1] || '-';
-    out['core.tiaohou_confidence'] = '高';
+    // No validated predictive-confidence field is supplied for this rule.
+    out['core.tiaohou_confidence'] = '未验证';
     const yl = en?.五行旺相 || {};
     for (const k of ['木', '火', '土', '金', '水']) {
         out[`core.yueling.${k}`] = yl[k] || '-';
@@ -329,8 +330,11 @@ function renderTemplate(template, data) {
 }
 function main() {
     const args = parseArgs();
+    if (process.argv.slice(2).some(arg => /^--output(?:=|$)/.test(arg))) {
+        throw new Error('Raw engine file output retired. Use session_store.py run for consented personal artifacts.');
+    }
     if (!args.chart || !args.template) {
-        console.error('Usage: npx tsx render.ts --chart=chart.json [--analysis=analysis.json] --template=path/to/template.html [--output=out.html]');
+        console.error('Usage: node render.js --chart=chart.json [--analysis=analysis.json] --template=path/to/template.html');
         process.exit(1);
     }
     const chart = JSON.parse(fs.readFileSync(args.chart, 'utf-8'));
@@ -341,7 +345,7 @@ function main() {
     const data = { ...chartFlat, ...analysisFlat };
     const html = renderTemplate(template, data);
     if (args.output) {
-        fs.writeFileSync(args.output, html, 'utf-8');
+        throw new Error('Direct personal-file writing is not supported by this raw engine entry.');
         console.error(`Rendered HTML written to ${args.output}`);
     }
     else {
