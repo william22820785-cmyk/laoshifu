@@ -99,6 +99,27 @@ class FutouRegression(unittest.TestCase):
             with self.subTest(root=str(root)):
                 check_approximate_calendar_reference(root / "scripts/qimen_core/calendar.py")
 
+    def test_missing_or_failed_precise_calendar_never_falls_back(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                spec = importlib.util.spec_from_file_location("qimen_no_silent_fallback", root / "scripts/qimen_core/calendar.py")
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                mod.calc_sizhu_approx = lambda *args: self.fail("Approximate board must not be returned")
+                mod._sxtwl_available = False
+                with self.assertRaisesRegex(RuntimeError, "准确历法"):
+                    mod.calc_sizhu(2026, 2, 24, 10)
+                mod._sxtwl_available = True
+                expected = {"day_idx_60": 5, "current_jieqi": "雨水"}
+                mod.calc_sizhu_sxtwl = lambda *args: expected
+                self.assertIs(mod.calc_sizhu(2026, 2, 24, 10), expected)
+                def failed_precise(*args):
+                    raise ValueError("Synthetic precise-provider failure")
+                mod.calc_sizhu_sxtwl = failed_precise
+                with self.assertRaisesRegex(ValueError, "precise-provider"):
+                    mod.calc_sizhu(2026, 2, 24, 10)
+
     def test_repository_and_skill_mirror(self):
         repo = Path(__file__).resolve().parents[1]
         for root in [repo, repo / "skill"]:

@@ -1,7 +1,8 @@
 """
 日历/节气/干支计算模块
 
-优先使用 sxtwl 精确算法，不可用时降级为近似算法（角度法）。
+统一入口使用 sxtwl 精确历法；无准确历法或计算失败时拒绝出盘。
+正常双法主入口可传入已校准日历，不依赖此备用入口。
 """
 import math
 from datetime import datetime, date
@@ -350,13 +351,10 @@ def find_current_jieqi_approx(year: int, month: int, day: int) -> str:
 # =========================== 统一接口 ============================
 
 def calc_sizhu(year: int, month: int, day: int, hour: int) -> dict:
-    """计算四柱及日历信息，优先 sxtwl 精确算法"""
-    if _sxtwl_available:
-        try:
-            return calc_sizhu_sxtwl(year, month, day, hour)
-        except Exception:
-            pass
-    return calc_sizhu_approx(year, month, day, hour)
+    """只交付准确历法；缺少 sxtwl 或精确计算失败时不退回近似盘。"""
+    if not _sxtwl_available:
+        raise RuntimeError("备用入口缺少准确历法 sxtwl；请使用正常双法主入口传入校准日历，或安装 sxtwl。未生成近似盘。")
+    return calc_sizhu_sxtwl(year, month, day, hour)
 
 
 def find_xunshou(gan: str, zhi: str) -> dict:
