@@ -1,10 +1,10 @@
 ---
 name: laoshifu
 slug: laoshifu
-version: 4.4.9
+version: 4.4.10
 displayName: 算命老师傅
 metadata:
-  version: "4.4.9"
+  version: "4.4.10"
 description: "Laoshifu: a plain-language doorway into Chinese divination culture, with multilingual welcomes and synthetic examples. Personal readings require an explicit request and storage consent. 走近中华文化的精神世界；文化体验不收个人资料，专业名词须低于全部名词的14%。"
 ---
 
@@ -37,6 +37,7 @@ python <skill-root>/scripts/session_store.py run --session <本次会谈目录> 
 仅使用本机文件读写、Python/Node和固定包内子进程排盘；本地引擎不读API密钥、不自动安装依赖、不外传个人资料、不后台常驻。工具用途与离线依赖见[运行依赖及来源](references/RUNTIME-DEPENDENCIES.md)、[机器可核对清单](references/RUNTIME-PROVENANCE.json)。不为扫描结果额外预授权Shell或网络权限。服务器付费渠道单独按原上传预览及结算同意，不混用别的商品规则。
 
 起卦默认采用明确的当地时间。为避免跨时区六爻/奇门时基不一致，本版拒绝非UTC+8的beijing模式；不能静默转换。海外用户使用local并传实际时区。
+正式奇门入口使用随包 qimen.cjs 提供的校准日历；直接调用旧底层引擎而未提供校准日历时明确拒绝。节气查找失败不能用默认日期或近似盘替代。
 <!-- laoshifu-hardening:end -->
 
 ## First visit: culture, story and choice / 首次文化体验

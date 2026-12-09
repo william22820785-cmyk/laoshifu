@@ -232,7 +232,7 @@ def _find_current_jieqi_sxtwl(solar_day, year: int, month: int, day: int,
             else:
                 return JIEQI_NAMES_SXTWL[(jq_idx - 1) % 24]
 
-    return "冬至"  # 兜底
+    raise RuntimeError("精确节气查询失败：搜索范围内未找到节气，拒绝生成默认节气。")
 
 
 def calc_sizhu_approx(year: int, month: int, day: int, hour: int) -> dict:
