@@ -93,7 +93,8 @@ function chartToFlat(chart, currentYear) {
     const tc = en?.调候用神 || [];
     out['core.tiaohou.0'] = tc[0] || '-';
     out['core.tiaohou.1'] = tc[1] || '-';
-    out['core.tiaohou_confidence'] = '高';
+    // No validated predictive-confidence field is supplied for this rule.
+    out['core.tiaohou_confidence'] = '未验证';
     const yl = en?.五行旺相 || {};
     for (const k of ['木', '火', '土', '金', '水']) {
         out[`core.yueling.${k}`] = yl[k] || '-';
