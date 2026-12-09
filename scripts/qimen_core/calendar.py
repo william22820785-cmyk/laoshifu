@@ -87,12 +87,12 @@ def year_ganzhi_approx(year: int) -> tuple:
 def day_ganzhi_approx(year: int, month: int, day: int) -> tuple:
     """日干支（近似算法，基于已知基准日递推）
     返回 (gan, zhi, idx_in_60)
-    基准：2024-02-04 = 甲子日 (idx=0)
+    基准：2024-02-04 = 戊戌日 (idx=34)
     """
     base = date(2024, 2, 4)
     target = date(year, month, day)
     diff = (target - base).days
-    idx = diff % 60
+    idx = (diff + 34) % 60
     return TIANGAN[idx % 10], DIZHI[idx % 12], idx
 
 

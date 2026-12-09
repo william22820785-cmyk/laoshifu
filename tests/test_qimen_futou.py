@@ -52,6 +52,20 @@ def check_precise_calendar_index(module_path):
         assert result["day_gan"] + result["day_zhi"] == CYCLE[result["day_idx_60"]]
     return 120
 
+def check_approximate_calendar_reference(module_path):
+    spec = importlib.util.spec_from_file_location("qimen_reference_regression", module_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    # Known date fixtures independently confirmed with the packaged LunarTS calendar.
+    cases = [(2024, 2, 4, "戊戌"), (2024, 2, 29, "癸亥"), (2024, 3, 1, "甲子"),
+             (2026, 2, 24, "己巳"), (2026, 3, 16, "己丑"),
+             (2026, 3, 26, "己亥"), (2026, 4, 15, "己未")]
+    for y, m, d, expected in cases:
+        gan, zhi, idx = mod.day_ganzhi_approx(y, m, d)
+        assert gan + zhi == expected, (module_path, y, m, d, expected, gan + zhi)
+        assert CYCLE[idx] == expected
+    return 14
+
 class FutouRegression(unittest.TestCase):
     def test_real_engine_ji_si_yushui_middle_six(self):
         repo = Path(__file__).resolve().parents[1]
@@ -78,6 +92,12 @@ class FutouRegression(unittest.TestCase):
         for root in [repo, repo / "skill"]:
             with self.subTest(root=str(root)):
                 check_precise_calendar_index(root / "scripts/qimen_core/calendar.py")
+
+    def test_fallback_reference_and_leap_day(self):
+        repo = Path(__file__).resolve().parents[1]
+        for root in [repo, repo / "skill"]:
+            with self.subTest(root=str(root)):
+                check_approximate_calendar_reference(root / "scripts/qimen_core/calendar.py")
 
     def test_repository_and_skill_mirror(self):
         repo = Path(__file__).resolve().parents[1]
