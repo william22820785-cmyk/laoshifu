@@ -1,8 +1,20 @@
+![Laoshifu · 老师傅 — a real BaZi and Zi Wei chart engine that runs entirely on your machine](assets/hero-laoshifu.png)
+
 # Laoshifu · A doorway into the living spirit of Chinese culture
 
 [中文](README.zh-CN.md) · [Español](README.es.md) · [Português](README.pt-BR.md)
 
+[![License: MIT-0](https://img.shields.io/badge/license-MIT--0-c9963c)](LICENSE.txt)
+[![Release](https://img.shields.io/badge/release-4.4.10-c9963c)](CHANGELOG.md)
+[![Chart engine](https://img.shields.io/badge/chart%20engine-4.2.0-2f7fa8)](CHANGELOG.md)
+[![Birth data stays local](https://img.shields.io/badge/birth%20data-stays%20local-3fb950)](references/SESSION-PRIVACY.md)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-2f7fa8)](requirements-international.txt)
+[![Node 20+](https://img.shields.io/badge/node-20%2B-2f7fa8)](references/RUNTIME-DEPENDENCIES.md)
+
+**A real chart engine, not a prompt wrapper.** BaZi and Zi Wei Dou Shu for birth questions; Liu Yao and Qi Men Dun Jia for event questions — computed locally, explained in your language, with the disagreements left visible instead of smoothed over.
+
 **Understand the season you are in.**
+
 
 Some moments invite a step forward. Others call for patience, care, or a change of direction. Laoshifu welcomes you into a Chinese tradition of exploring how a person and a changing world meet: your character, your relationships, and the possibilities of this moment.
 
