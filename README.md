@@ -44,6 +44,16 @@ Then choose `--example contract` or `--example birth` for a fixed example; `--li
 
 The examples are **fixed synthetic cases**, not customer testimonials. The translated previews verify both their source chart/review bundle and their translation checksums. They do not collect input, create a personal session, call a network service or start a payment.
 
+## Install from ClawHub
+
+With the ClawHub CLI installed, run:
+
+```sh
+clawhub install @william22820785-cmyk/skill
+```
+
+This selects Laoshifu by its publisher and current ClawHub slug. Keep the full installed folder and load its `SKILL.md` with your agent. Personal readings require Python and Node.js.
+
 ## Use it with an agent
 
 Use a local agent that can load a `SKILL.md` skill and execute Python and Node.js. Python 3.11+ and Node.js 20+ are recommended. Point the agent at the absolute path to this repository's [SKILL.md](SKILL.md), or install the repository into the skill directory documented by your host. There is no universal install location across hosts. Do not import just `SKILL.md`: keep its scripts, engine, examples and references together.
