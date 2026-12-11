@@ -27,6 +27,16 @@
 
 [读历史与传奇](references/HISTORY-AND-LEGEND.md)
 
+## 从 ClawHub 安装
+
+已有 ClawHub CLI 时，运行：
+
+```sh
+clawhub install @william22820785-cmyk/skill
+```
+
+命令同时指定发布者和当前技能标识，安装的是老师傅。保留整个安装目录，并让 Agent 加载其中的 `SKILL.md`；个人排盘还需要 Python 和 Node.js。
+
 ## 多语言体验
 
 固定示例支持中文、英文、西语和葡语：`python scripts/preview_examples.py --example contract --lang en`。实际解读跟随用户语言；计算标签、证据字段保留原文供核对。海外出生地使用历史时区与真太阳时，夏令时歧义先核实。见[多语言与跨文化规则](references/INTERNATIONAL.md)。

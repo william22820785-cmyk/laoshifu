@@ -30,6 +30,16 @@ python scripts/preview_examples.py --example birth --lang pt-BR
 
 São exemplos fixos com dados simulados, não depoimentos nem leituras sobre você. A prévia verifica a integridade da fonte e da tradução, não coleta dados, não cria uma sessão pessoal nem inicia pagamentos. Ela só precisa de Python.
 
+## Instalar pelo ClawHub
+
+Com a CLI do ClawHub instalada, execute:
+
+```sh
+clawhub install @william22820785-cmyk/skill
+```
+
+O comando seleciona o Laoshifu pelo publicador e pelo identificador atual no ClawHub. Mantenha a pasta instalada completa e carregue seu `SKILL.md` no agente. Leituras pessoais exigem Python e Node.js.
+
 ## Com o seu agente
 
 Leituras pessoais exigem um agente compatível com SKILL.md que execute Python e Node.js. Recomendamos Python 3.11+ e Node.js 20+. Mantenha todas as pastas do repositório e informe ao agente o caminho absoluto de SKILL.md. A instalação depende do aplicativo usado.
