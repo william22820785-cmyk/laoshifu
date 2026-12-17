@@ -78,13 +78,16 @@ def preflight(folder, requested, read):
     listing = read("skills/" + SLUG + query)
     if listing.get("owner", {}).get("handle") != OWNER or listing.get("skill", {}).get("slug") != SLUG:
         raise GuardError("Existing listing identity could not be verified")
+    display_name = listing.get("skill", {}).get("displayName")
+    if not isinstance(display_name, str) or not display_name.strip():
+        raise GuardError("Existing listing name could not be verified")
     latest = listing.get("latestVersion", {}).get("version")
     if not isinstance(latest, str) or not VERSION.fullmatch(latest):
         raise GuardError("Latest public version could not be verified")
     base = "skills/" + SLUG + "/versions/" + target
     publication = read(base + "/publication" + query, missing="Publication status not found")
     public = read(base + query, missing="Version not found")
-    result = {"owner": OWNER, "slug": SLUG, "version": target, "packageVersion": local,
+    result = {"owner": OWNER, "slug": SLUG, "displayName": display_name, "version": target, "packageVersion": local,
               "latestPublicVersion": latest, "canPublish": False}
     if publication is not None:
         value = publication.get("publication")
@@ -130,7 +133,8 @@ def publish(folder, requested, read, cli, token, env=os.environ, runner=subproce
         child_env["CLAWHUB_CONFIG_PATH"] = str(config)
         command = ["bun", str(Path(cli).resolve() / "packages/clawhub/src/cli.ts"),
                    "--registry", REGISTRY, "--site", REGISTRY, "skill", "publish", str(folder),
-                   "--owner", OWNER, "--slug", SLUG, "--version", result["version"], "--json",
+                   "--owner", OWNER, "--slug", SLUG, "--name", result["displayName"],
+                   "--version", result["version"], "--json",
                    "--source-repo", env["GITHUB_REPOSITORY"], "--source-commit", sha,
                    "--source-ref", env["GITHUB_REF"], "--source-path", "skill"]
         try:

@@ -24,7 +24,7 @@ class ReleaseGuardTests(unittest.TestCase):
         self.publication = None
         self.public = None
         self.identity = guard.OWNER
-        self.listing = {"owner": {"handle": guard.OWNER}, "skill": {"slug": "skill"},
+        self.listing = {"owner": {"handle": guard.OWNER}, "skill": {"slug": "skill", "displayName": "老师傅算命测事"},
                         "latestVersion": {"version": "4.4.10"}, "moderation": {"isMalwareBlocked": False}}
         self.calls = []
         self.env = {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
@@ -130,6 +130,7 @@ class ReleaseGuardTests(unittest.TestCase):
         command = commands[-1]
         self.assertEqual(command[command.index("--version") + 1], "4.4.12")
         self.assertEqual(command[command.index("--slug") + 1], "skill")
+        self.assertEqual(command[command.index("--name") + 1], "老师傅算命测事")
         self.assertFalse(configs[0].exists())
 
     def test_uncertain_cli_result_is_not_retried(self):
