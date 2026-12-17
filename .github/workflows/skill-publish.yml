@@ -1,20 +1,93 @@
 name: Publish to ClawHub
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version to inspect (blank uses skill/SKILL.md); publishing requires an exact match
+        required: false
+        type: string
+        default: ''
+      publish:
+        description: Submit a new version after checks; leave false to inspect only
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
-  id-token: write
+
+concurrency:
+  group: clawhub-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_clawhub_release.py -v
+
+  inspect:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      can_publish: ${{ steps.status.outputs.can_publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read existing publication status (never uploads)
+        id: status
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: python scripts/clawhub_release.py --version "$REQUESTED_VERSION"
+
   publish:
-    uses: openclaw/clawhub/.github/workflows/skill-publish.yml@main
-    with:
-      owner: william22820785-cmyk
-      root: skill
-      dry_run: false
-    secrets:
-      clawhub_token: ${{ secrets.CLAWHUB_TOKEN }}
+    needs: [test, inspect]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true && inputs.version != '' && needs.inspect.outputs.can_publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check out reviewed official CLI
+        uses: actions/checkout@v4
+        with:
+          repository: openclaw/clawhub
+          ref: 9c83c20fef4c816d526ba56eb85542298716ee94
+          path: .clawhub-cli
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - name: Install pinned official CLI dependencies
+        working-directory: .clawhub-cli
+        run: bun install --frozen-lockfile
+      - name: Recheck status and submit the exact requested version
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: python scripts/clawhub_release.py --version "$REQUESTED_VERSION" --publish
