@@ -1,13 +1,13 @@
 ---
 name: laoshifu
 slug: laoshifu
-version: "4.5.1"
+version: "4.5.2"
 displayName: 算命老师傅
 description: 仅在用户明确请求传统测算时使用。算命测事老师傅：八字与紫微看人生，六爻与奇门问具体事情；先回答实际问题，交代依据与具体未定处，连续追问保留用户原话和更正。可先看无需个人资料的固定示例；正式会谈先告知本机私有保存位置和期限并获得同意。
 metadata:
   slug: laoshifu
   displayName: 算命测事老师傅
-  version: "4.5.1"
+  version: "4.5.2"
   openclaw:
     requires:
       bins: ["python", "node"]
@@ -73,7 +73,7 @@ python <skill-root>/scripts/session_store.py run --session <本次会谈目录> 
 python <skill-root>/scripts/consultation_session.py --session <本次会谈目录>
 ```
 
-- 首次action=begin，提供kind、language、question。程序从已同意且未到期的私有会谈读取本题chart.json/fusion.json，不接受外部盘面替换。
+- 首次action=begin，提供kind、language（zh/en/pt/es）、question。程序从已同意且未到期的私有会谈读取本题chart.json/fusion.json，不接受外部盘面替换。
 - 返回needs_model时，把task.system、task.user和task.schema交给宿主模型执行**所分配的单项任务**；不要把初读、主答与回读合成一次凭空“全通过”。返回taskId和实际JSON结果继续advance。两种方法分工读取，再核查同一份最终原文。这里是职责隔离，不冒称两个独立供应商或人工审计。
 - 仅status=complete时交付response原文。不能展示needs_model任务、草稿、JSON证据、复核意见、模型内部推理或调试日志。不得另改response后跳过复核；要改正文就重新复核。
 - status=not_delivered是服务未完成，不得改写成“不确定”结果。宿主模型故障时保留待完成state，先确认是否继续；不要盲目新起一盘或自动重发整轮。校验拒绝不能靠伪造pass绕过。
@@ -112,3 +112,5 @@ python <skill-root>/scripts/diagram_render.py --fusion=<本次会谈目录>/fusi
 本版正式解读以本文件、WEBSITE-CONSULTATION.md和程序门禁为准。旧consultation-plan、旧public-notes和旧验证器保留用于历史结果核对，不并行要求另一套旧输出，也不替代新正文的双法回读。旧文档里“先猜往事”“14%硬阈值”“没有固定字数”等冲突表述不再用于本版正式会谈。
 
 版本来源与差异：[同步清单](references/WEBSITE-SYNC.json)。未在本次任务中公开发布到任何技能市场，不宣称平台安全审核通过。
+
+葡语/西语渠道使用language=pt/es，由适配器生成本地化结论标题与固定尾句，必须对同一份最终本地化文本双回读；不用交付后未复核的二次翻译。固定文化示例支持zh/en/es/pt-BR。

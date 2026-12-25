@@ -2,7 +2,7 @@
   "baseSkill": "4.4.11 frozen remediation (not publicly approved)",
   "website": "2.0.0-web.7-journey1",
   "principles": "1.2.0",
-  "newVersion": "4.5.1",
+  "newVersion": "4.5.2",
   "published": false,
   "files": {
     "src/interpretation.cjs": "442c77a92e94fe55df0eeeb9de75c124a06aaff983b48a6883b0a7d9c01814ed",
@@ -40,6 +40,7 @@
   "compatibilityCorrections": [
     "restored existing multilingual preview/welcome and SHA binding",
     "restored DST gap/fold rejection",
-    "fractional event timezone"
+    "fractional event timezone",
+    "preserve Windows 8.3 session path identity without weakening ACL checks"
   ]
 }
