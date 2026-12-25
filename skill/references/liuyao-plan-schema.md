@@ -1,5 +1,7 @@
 # 六爻+奇门双法会谈计划 (V3)
 
+本文件中的个案盘面、答复、复核及 public-notes.json 只在已展示实际保存告知、取得明确同意且未到期的本次私有会谈中创建。public-notes记录本次盘面原值、术语解释及个案应用；保存位置、期限和清理遵循[私有会谈规则](SESSION-PRIVACY.md)，不得另存安装目录或公共后台。固定合成示例按明确模拟资料处理。
+
 起卦后、答复前从 fusion.json 读取内部数据。本文件定义 v3 原始盘面 schema；新解读另按 [dual-method-review.md](dual-method-review.md) 生成复核档案，不回写原 fusion。
 
 ```json

@@ -111,7 +111,7 @@ for(const [name,mutate] of [
 for(const pkg of ['.','skill']){
  test(`${pkg}: legacy event path retains forced tentative and 两种 check`,()=>{const d=dossier();d.source.conclusions=d.review.conclusions.map(c=>{const x=clone(c);delete x.resolution_ids;delete x.uncertainty;return x;});rebind(d);const r=cli(d,pkg,false);assert.equal(r.status,1);assert.match(r.stdout,/tentative|两种/);});
  test(`${pkg}: original engine event passes legacy validation`,()=>{const d=dossier();d.options.response=d.source.conclusions.flatMap(c=>[c.verdict,c.timing,...c.conditions,...c.guidance]).join('\n');const r=cli(d,pkg,false);assert.equal(r.status,1);assert.match(r.stdout,/publicNotes/);});
- test(`${pkg}: legacy birth calculator is retired with migration guidance and no output`,()=>{
+ test(`${pkg}: birth compatibility adapter rejects missing consented session and arbitrary output`,()=>{
   // Retain the original delivery-validator assertion: it is independent of
   // the retired chart.cjs calculator and does not write personal artifacts.
   const d=dossier('birth');delete d.options.plan.conclusions[0].resolution_ids;delete d.options.plan.conclusions[0].uncertainty;
@@ -121,9 +121,10 @@ for(const pkg of ['.','skill']){
    const existing=path.join(temp,'existing.json');fs.writeFileSync(existing,'preserve fixture');
    for(const output of [[],['--output='+path.join(temp,'chart.json')],['--output='+existing]]){
     const result=spawnSync(process.execPath,[path.join(root,pkg,'scripts/chart.cjs'),'--year=2000','--month=2','--day=4','--hour=12',...output],{cwd:temp,encoding:'utf8',windowsHide:true});
-    assert.ifError(result.error);assert.equal(result.status,2,result.stdout+result.stderr);assert.equal(result.stdout,'');
-    assert.match(result.stderr,/退役/);assert.match(result.stderr,/retired/i);
-    for(const migration of ['session_store.py','init','prepare','confirm','run','--kind birth'])assert.ok(result.stderr.includes(migration),migration);
+    assert.ifError(result.error);assert.equal(result.status,1,result.stdout+result.stderr);assert.equal(result.stdout,'');
+    assert.match(result.stderr,/consented|session|output/i);
+    assert.ok(result.stderr.includes('session')||result.stderr.includes('output'));
+    // Positive consented birth execution is covered by test_session_bridge.py.
     assert.deepEqual(fs.readdirSync(temp),['existing.json']);assert.equal(fs.readFileSync(existing,'utf8'),'preserve fixture');
    }
   }finally{

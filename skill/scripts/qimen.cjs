@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { Solar } = require('lunar-typescript');
+const { Solar } = require('./vendor/lunar-typescript');
 
 const CATEGORIES = new Set(['general', 'relationship', 'career', 'wealth', 'health', 'legal', 'study', 'travel', 'property']);
 

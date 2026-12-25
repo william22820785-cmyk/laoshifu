@@ -31,7 +31,7 @@ function runOutput() {
 
 try {
   if (!runOutput()) {
-    void import('@aceworld/liuyao-algorithm/dist/cli.js').catch(error => {
+    void import('./vendor/@aceworld/liuyao-algorithm/dist/cli.js').catch(error => {
       process.stderr.write(`六爻排盘失败：${error instanceof Error ? error.message : String(error)}\n`);
       process.exitCode = 1;
     });

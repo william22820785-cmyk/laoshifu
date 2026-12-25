@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function loadLunar() {
-  const bundled = path.join(__dirname, '..', 'engine', 'calculator', 'node_modules', 'lunar-typescript');
+  const bundled = path.join(__dirname, '..', 'engine', 'calculator', 'vendor', 'lunar-typescript');
   try {
     return require(bundled);
   } catch (bundledError) {

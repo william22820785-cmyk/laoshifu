@@ -82,7 +82,7 @@ def normalized_solar_input(args):
         raise ValueError('闰月只用于农历输入')
     if args.calendar != 'lunar':
         return {'year': args.year, 'month': args.month, 'day': args.day}
-    module = str(Path(__file__).resolve().parents[1] / 'engine/calculator/node_modules/lunar-typescript')
+    module = str(Path(__file__).resolve().parents[1] / 'engine/calculator/vendor/lunar-typescript')
     script = """const {Lunar}=require(process.argv[1]);
 const v=JSON.parse(process.argv[2]);
 const s=Lunar.fromYmdHms(v.y,v.leap?-v.m:v.m,v.d,v.h,v.min,0).getSolar();

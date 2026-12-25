@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NODE = os.environ.get('NODE') or shutil.which('node') or '/usr/local/lib/python3.11/site-packages/playwright/driver/node'
-LUNAR = ROOT / 'engine' / 'calculator' / 'node_modules' / 'lunar-typescript'
+LUNAR = ROOT / 'engine' / 'calculator' / 'vendor' / 'lunar-typescript'
 SAMPLES = [
     (2000, 1, 1, 12), (2000, 2, 4, 12), (2000, 2, 5, 12),
     (2024, 2, 3, 12), (2024, 2, 4, 12), (2024, 2, 10, 12),

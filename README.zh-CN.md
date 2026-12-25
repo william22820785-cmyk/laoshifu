@@ -1,3 +1,5 @@
+> V4.5.0: website consultation-core sync, retained corrections and user wording, dual-method readback, six-throw coin casting. Host model required; no bundled API keys. See SKILL.md and references/WEBSITE-CONSULTATION.md. Platform review status is independent of this source release.
+
 [English](README.md) · [Español](README.es.md) · [Português](README.pt-BR.md)
 
 # 老师傅 · 走近中华文化的精神世界

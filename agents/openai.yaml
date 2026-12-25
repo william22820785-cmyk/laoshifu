@@ -1,6 +1,6 @@
 interface:
-  display_name: "Laoshifu · Chinese culture and life"
-  short_description: "Chinese tradition through history, legends and readings."
-  default_prompt: "Use $laoshifu. Reply in my preferred language. Welcome me into Chinese culture with confidence and a sense of wonder. Introduce its long history and inherited legends, then let me choose a cultural story, a fixed example or a personal reading. Keep specialist noun occurrences below 14% of all noun occurrences, and answer a concrete question directly when I have one."
+  display_name: "算命测事老师傅"
+  short_description: "先回答实际问题；八字紫微与六爻奇门双法复核，连续追问保留原话和更正。"
+  default_prompt: "使用 $laoshifu。先听清我问的结果或取舍，必要资料缺了再问。正式测算先告知本机保存和宿主模型处理方式并征得同意，按新版会谈桥接和双法回读交付，不编盘，不猜往事来套话。"
 policy:
   allow_implicit_invocation: false

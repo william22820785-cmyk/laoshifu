@@ -24,3 +24,5 @@ jobs:
       - run: python tests/test_v4_bugfix.py
       - run: node --test tests/test_dual_review.cjs tests/test_international.cjs tests/test_cultural_guidance.cjs
       - run: python scripts/liuyao_qimen_fusion.py --self-test
+
+      - run: node --test tests/cast-regression.test.cjs tests/host-adapter.test.cjs tests/web-*.test.cjs

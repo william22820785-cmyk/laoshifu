@@ -1,24 +1,19 @@
 # 运行依赖与来源 / Dependências e proveniência de execução
 
-本文件适用于 `github-skill`，盘点日期 2026-12-09。中文或巴葡 README 可链接至本页；本次不修改 README。机器清单：[RUNTIME-PROVENANCE.json](RUNTIME-PROVENANCE.json)。路径相对于本渠道根目录，SHA-256 对应实际分发文件原始字节。内嵌库共用整个 bundle 的 hash，不冒充单库 hash。
+本文件适用于 `domestic`，盘点日期 2026-12-09。中文或巴葡 README 可链接至本页；本次不修改 README。机器清单：[RUNTIME-PROVENANCE.json](RUNTIME-PROVENANCE.json)。路径相对于本渠道根目录，SHA-256 对应实际分发文件原始字节。内嵌库共用整个 bundle 的 hash，不冒充单库 hash。
 
-Este documento corresponde ao canal `github-skill`, inventariado em 09/12/2026. Os READMEs em chinês ou português do Brasil podem apontar para esta página. O manifesto [RUNTIME-PROVENANCE.json](RUNTIME-PROVENANCE.json) registra caminhos relativos à raiz deste canal e SHA-256 dos bytes distribuídos. Para bibliotecas incorporadas, o hash pertence ao bundle inteiro, não a um pacote extraído fictício.
+Este documento corresponde ao canal `domestic`, inventariado em 09/12/2026. Os READMEs em chinês ou português do Brasil podem apontar para esta página. O manifesto [RUNTIME-PROVENANCE.json](RUNTIME-PROVENANCE.json) registra caminhos relativos à raiz deste canal e SHA-256 dos bytes distribuídos. Para bibliotecas incorporadas, o hash pertence ao bundle inteiro, não a um pacote extraído fictício.
 
 ## 随包组成 / Componentes distribuídos
 
 | 组件 / Componente | 版本 / Versão | 证据状态 / Estado da evidência | 许可 / Licença | 位置 / Local |
 | --- | --- | --- | --- | --- |
-| lunar-typescript | 1.8.6 | bundled-package-json | MIT | `engine/calculator/node_modules/lunar-typescript` |
-| @aceworld/bazi-algorithm | 0.2.1 | bundled-package-json | LicenseRef-Existing-Declaration-Only | `scripts/node_modules/@aceworld/bazi-algorithm` |
-| @aceworld/bazi-ziwei-interpreter | 0.2.1 | bundled-package-json | LicenseRef-Existing-Declaration-Only | `scripts/node_modules/@aceworld/bazi-ziwei-interpreter` |
-| @aceworld/liuyao-algorithm | 0.1.1 | bundled-package-json | MIT | `scripts/node_modules/@aceworld/liuyao-algorithm` |
-| @aceworld/ziwei-algorithm | 0.2.0 | bundled-package-json | LicenseRef-Existing-Declaration-Only | `scripts/node_modules/@aceworld/ziwei-algorithm` |
-| lunar-typescript | 1.8.6 | bundled-package-json | MIT | `scripts/node_modules/lunar-typescript` |
-| mingyu-core | 0.1.22 | bundled-package-json | MIT | `scripts/node_modules/mingyu-core` |
-| tyme4ts | 1.5.2 | bundled-package-json | MIT | `scripts/node_modules/tyme4ts` |
-| mingyu-core | 0.1.22 | embedded-version-constant | MIT | `scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:mingyu-core` |
-| tyme4ts | 未确认 / não confirmada（参考 / referência: 1.5.2） | unconfirmed-embedded-version | MIT | `scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:tyme4ts` |
-| lunar-typescript | 未确认 / não confirmada（参考 / referência: 1.8.6） | unconfirmed-embedded-version | MIT | `scripts/node_modules/@aceworld/liuyao-algorithm/dist/index.js#embedded:lunar-typescript` |
+| lunar-typescript | 1.8.6 | bundled-package-json | MIT | `engine/calculator/vendor/lunar-typescript` |
+| @aceworld/liuyao-algorithm | 0.1.1 | bundled-package-json | MIT | `scripts/vendor/@aceworld/liuyao-algorithm` |
+| lunar-typescript | 1.8.6 | bundled-package-json | MIT | `scripts/vendor/lunar-typescript` |
+| mingyu-core | 0.1.22 | embedded-version-constant | MIT | `scripts/vendor/@aceworld/liuyao-algorithm/dist/index.js#embedded:mingyu-core` |
+| tyme4ts | 未确认 / não confirmada（参考 / referência: 1.5.2） | unconfirmed-embedded-version | MIT | `scripts/vendor/@aceworld/liuyao-algorithm/dist/index.js#embedded:tyme4ts` |
+| lunar-typescript | 未确认 / não confirmada（参考 / referência: 1.8.6） | unconfirmed-embedded-version | MIT | `scripts/vendor/@aceworld/liuyao-algorithm/dist/index.js#embedded:lunar-typescript` |
 | Yiqi-BaZi-ZiWei (adapted) | 未确认 / não confirmada | adapted-source-no-release-version | MIT (existing declaration) | `yiqi-adapted-chart-core` |
 | Noto Sans CJK SC derived glyphs | 未确认 / não confirmada | font-source-release-unrecorded | OFL-1.1 | `diagram-font-derived-assets` |
 
@@ -56,12 +51,23 @@ No workspace de integração, execute `python -B qa-deps/verify_runtime_provenan
 
 Antes do congelamento, main pode executar `python -B qa-deps/refresh_runtime_provenance.py --workspace .`. A ferramenta escreve somente RUNTIME-PROVENANCE.json e RUNTIME-DEPENDENCIES.md, atualizando hashes de dependências de terceiros e evidências necessárias de modo idempotente. Não instala dependências, não executa scripts distribuídos e não altera package.json, NOTICE, licenças ou conclusões de versão. Mudanças nos metadados de versão ou no conteúdo das licenças exigem nova revisão. A atualização final corresponde ao estado congelado confirmado pelo usuário.
 
-<!-- runtime-provenance-sha256: 137b187cb8958960d870c30fab89d3737b4a1738883e05537f0f7db27dfa07e2 -->
-依赖清单 SHA-256 / SHA-256 do manifesto: `137b187cb8958960d870c30fab89d3737b4a1738883e05537f0f7db27dfa07e2`.
+<!-- runtime-provenance-sha256: b173310ae4cd3ff3677df86f6bdf755a409097f6863024ee4c4b7a2fde6efbde -->
+依赖清单 SHA-256 / SHA-256 do manifesto: `b173310ae4cd3ff3677df86f6bdf755a409097f6863024ee4c4b7a2fde6efbde`.
 只对第三方可执行依赖及必要证据记录 hash；runtime_check.py、资源 pin、QA 工具与本说明不进入 SBOM hash 范围。
 Somente dependências executáveis de terceiros e evidências necessárias recebem hashes; runtime_check.py, pins, ferramentas de QA e este documento ficam fora desse escopo.
-未随包的可选 peer / peers opcionais não incluídos: `scripts/node_modules/mingyu-core/package.json: celestine=^0.2.1`; `scripts/node_modules/mingyu-core/package.json: iztro=^2.5.8`. 原范围仅保留兼容声明，未猜版本、未安装 / Faixas originais preservadas somente como declaração de compatibilidade, sem versão inventada ou instalação.
 
 本清单不是漏洞扫描、上游权利担保或供应链安全认证。出处链接仅供后续查阅，本次未联网验证。
 
 Este inventário não é varredura de vulnerabilidades, garantia de direitos de terceiros ou certificação de segurança da cadeia de fornecimento. Os links de origem servem para consulta posterior e não foram acessados neste trabalho.
+
+
+2026-12-10 ClawHub 4.4.11: bundled dependency directories moved from node_modules to vendor, preserving every dependency file and license byte. Local entry points resolve those exact vendored files explicitly; no install, runtime download, permission expansion, or exclusion rule was added. Path/hash mapping is recorded in RUNTIME-PROVENANCE.json. Adapted Yiqi imports changed only their library resolution paths.
+
+The CLI usage text was subsequently corrected to match its existing --output rejection; its exact new hash is recorded in the artifact inventory. Algorithm bundles and licenses remain byte-identical.
+
+moduleMarkers are original source-comment labels and retain their historical node_modules text; artifact file paths identify the current vendor locations.
+
+
+## 4.5.0 website sync / 官网同步
+
+2026-12-25移植现网六次三枚硬币、全部动爻及静卦的有限改动，更新原Liuyao bundle精确哈希。没有安装新依赖或宣称上游版本升级。新增consultation-core是发行者本地会谈逻辑，来源及SHA见WEBSITE-SYNC.json；不包含HTTP服务/密钥/网站用户库。原历史静态审阅不等于本次新增代码的独立审计，不宣称供应链认证。

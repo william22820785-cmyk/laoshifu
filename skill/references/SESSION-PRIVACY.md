@@ -29,7 +29,7 @@ python <skill-root>/scripts/session_store.py confirm --session <返回的会谈�
 python <skill-root>/scripts/session_store.py status --session <本次会谈绝对路径>
 ```
 
-底层chart_bazi_ziwei.py、chart_authoritative.py和liuyao_qimen_fusion.py是兼容/开发工具，直接调用不提供本管理器的同意和留存保障；不能以此绕过正式个案流程。生成固定模拟测试的开发示范命令不是客户会谈授权。
+chart_bazi_ziwei.py、chart_authoritative.py和liuyao_qimen_fusion.py即使直接调用也会检查已同意、未到期、固定输出的会谈；正式个人会谈仍统一走session_store.py run，不能用兼容入口绕过保存告知或同意。生成固定模拟测试的开发示范命令不是客户会谈授权。
 
 到期后管理器拒绝继续运行该会谈。**没有后台计时清理**：文件不会因时间到自动消失；必须运行下面的清理流程。用户未再次运行工具时，文件可能继续在磁盘。不可宣传“到期即删除”或“绝不保存”。操作系统备份、聊天平台及已导出文件各按自己的规则；普通删除也不是安全擦除。
 
@@ -53,10 +53,10 @@ python <skill-root>/scripts/session_store.py cleanup --base <私有根目录绝�
 
 清理会使会谈原图/追问资料不可恢复，已发送的本地图片引用也可能失效；当前会谈还要看图或追问时不要提前清理。不能承诺清理聊天平台里的历史消息。
 
-## 名词用语审计
-
-当次解读派生的 noun-audit.json 也保存于同一已获同意的私有会谈，包含答复用语及其名词位置、词性和术语标记，与答复一起受原期限和清理预览约束。名词审计不能另行保存到源码目录或公开问题中。
-
 
 ## 运行边界补充
-生成个人盘面必须使用已同意且未到期的私有会谈。旧chart.cjs退役。直接命令不能绕过会谈保存边界。工具/依赖清单见references/RUNTIME-DEPENDENCIES.md（从references内阅读时省去前缀）。有效期不是自动删除；不承诺宿主云端用户隔离。
+生成个人盘面必须使用已同意且未到期的私有会谈。chart.cjs只作为同一会谈管理器的出生适配器，必须显式--session且不能任意指定输出。直接命令不能绕过会谈保存边界。工具/依赖清单见references/RUNTIME-DEPENDENCIES.md（从references内阅读时省去前缀）。有效期不是自动删除；不承诺宿主云端用户隔离。
+
+## 复核与术语记录也属于本次保存范围
+
+review.json、consultation-plan.json、public-notes.json（本次盘面原值、术语解释及个案应用）、response.txt和图像都属于本次盘面/答复/复核工件。写入前必须已展示prepare返回的实际notice并取得明确保存同意；同一有效会谈只确认一次，不按文件重复打扰用户。所有记录只写入该私有会谈目录，继续写入前检查status；不同会谈、不同目录或到期后不得沿用旧同意。文件名中的public只指答复所用术语，不表示对互联网公开，也不允许另存到后台公共目录。默认24小时为继续使用期限，文件仍需预览并经确认才清理。
