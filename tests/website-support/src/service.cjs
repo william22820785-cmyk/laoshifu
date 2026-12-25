@@ -1,0 +1,83 @@
+'use strict';
+const {randomBytes}=require('node:crypto'),G=require('../../../scripts/consultation-core/src/conversation-guard.cjs'),defaultVersions=require('./versions.cjs');
+class ServiceError extends Error{constructor(code,status=400){super(code);this.code=code;this.status=status;}}
+const {publicPlate}=require('./public-plate.cjs');
+const fail=(code,status)=>{throw new ServiceError(code,status)};
+const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function exact(value,keys){if(!plain(value)||Object.keys(value).some(k=>!keys.includes(k)))fail('INVALID_INPUT',400)}
+function question(value){if(typeof value!=='string'||value.trim().length<2||value.length>500||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value))fail('INVALID_QUESTION',400);return value.trim()}
+function requestId(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{8,100}$/.test(value))fail('INVALID_REQUEST_ID',400);return value}
+function validatedChart(kind,value){const common=['year','month','day','hour','minute','timeZone'];const extra=kind==='event'?['category','method','numbers','timeBasis','coins']:['gender','calendar','isLeapMonth','birthPlace','birthTimezone','longitude','latitude','trueSolarTime','currentYear'];exact(value,[...common,...extra]);const c={...value};for(const [key,min,max]of [['year',1900,2100],['month',1,12],['day',1,31],['hour',0,23],['minute',0,59]])if(!Number.isInteger(c[key])||c[key]<min||c[key]>max)fail('INVALID_DATE',400);
+ if(typeof c.timeZone!=='number'||!Number.isFinite(c.timeZone)||c.timeZone< -12||c.timeZone>14||!Number.isInteger(c.timeZone*4))fail('INVALID_TIMEZONE',400);
+ if(kind==='birth'){if(!['solar','lunar'].includes(c.calendar)||!['male','female'].includes(c.gender))fail('INVALID_BIRTH_INPUT',400);for(const k of ['isLeapMonth','trueSolarTime'])if(k in c&&typeof c[k]!=='boolean')fail('INVALID_BIRTH_INPUT',400);if(c.calendar==='lunar'&&c.day>30)fail('INVALID_DATE',400);if('currentYear'in c&&(!Number.isInteger(c.currentYear)||c.currentYear<1900||c.currentYear>2100))fail('INVALID_DATE',400);for(const k of ['birthPlace','birthTimezone'])if(k in c&&(typeof c[k]!=='string'||c[k].length>100))fail('INVALID_BIRTH_INPUT',400);for(const [k,min,max]of [['longitude',-180,180],['latitude',-90,90]])if(k in c&&(typeof c[k]!=='number'||!Number.isFinite(c[k])||c[k]<min||c[k]>max))fail('INVALID_BIRTH_INPUT',400);}
+ if(kind==='event'){if(!['time','numbers','coins'].includes(c.method))fail('INVALID_METHOD',400);
+ if(c.method==='coins'){
+  if('numbers' in c||!Array.isArray(c.coins)||c.coins.length!==6||c.coins.some(row=>!Array.isArray(row)||row.length!==3||row.some(n=>n!==2&&n!==3)))fail('INVALID_NUMBERS',400);
+ }else if('coins' in c||c.method==='time'&&'numbers' in c)fail('INVALID_METHOD',400);
+ if(c.method==='numbers'&&(!Array.isArray(c.numbers)||c.numbers.length!==3||c.numbers.some(n=>!Number.isSafeInteger(n)||n<=0)))fail('INVALID_NUMBERS',400);if(c.category&&!['general','relationship','career','wealth','health','legal','study','travel','property'].includes(c.category))fail('INVALID_CATEGORY',400);if(c.timeBasis&&!['local','beijing'].includes(c.timeBasis))fail('INVALID_TIMEZONE',400);c.category||='general';c.timeBasis||='local';}
+ if(kind==='event'||c.calendar==='solar'){const d=new Date(Date.UTC(c.year,c.month-1,c.day));if(d.getUTCFullYear()!==c.year||d.getUTCMonth()!==c.month-1||d.getUTCDate()!==c.day)fail('INVALID_DATE',400)}return c;}
+function createService({engine,interpreter,provider={name:'unconfigured',model:'unconfigured'},clock=Date.now,ttlSeconds=3600,maxSessions=200,maxReadingsPerHour=3,maxTurnsPerHour=12,maxConcurrent=2,maxTotalTurnsPerHour=30,maxFollowups=3,versions=defaultVersions,index=null,onMetric=()=>{},offerPolicy=null,stateStore=null}){
+ if(!Number.isInteger(maxFollowups)||maxFollowups<0||maxFollowups>(offerPolicy?30:8))throw new TypeError('INVALID_FOLLOWUP_LIMIT');
+ const sessions=new Map(),expiredSessions=new Map(),quotas=new Map();let active=0,preparing=0,totalTurns=[];const reserved=new Map(),prepareWaiters=[];
+ const metadata=r=>({id:r.id,owner:r.owner,kind:r.kind,language:r.language,engineSession:r.engineSession,expiresAt:r.expiresAt});
+ const persist=()=>{if(index)index.save({sessions:[...sessions.values(),...expiredSessions.values()].map(metadata),quotas:[...quotas.entries()],totalTurns});};
+ const saveDialogue=r=>{if(stateStore&&r.offer)stateStore.put(r.id,{...r,requests:[...r.requests],pending:null,busy:false,deleting:false});};
+ function restoreDialogue(meta){
+  if(!stateStore)return null;if(clock()>=meta.expiresAt){stateStore.remove(meta.id);return null;}
+  const r=stateStore.get(meta.id);if(!r)return null;
+  if(r.id!==meta.id||r.owner!==meta.owner||r.engineSession!==meta.engineSession||r.expiresAt!==meta.expiresAt||!r.offer||!Array.isArray(r.requests)||r.requests.length>128||!Number.isInteger(r.turn)||r.turn<0||r.turn>31||!Array.isArray(r.conversation)||r.conversation.length!==r.turn||!Array.isArray(r.userRecord))throw Error('SESSION_STATE_INVALID');
+  return {...r,requests:new Map(r.requests),pending:null,busy:false,deleting:false};
+ }
+
+ if(index){const loaded=index.load();for(const r of loaded.sessions||[]){const active=restoreDialogue(r);if(active)sessions.set(r.id,active);else expiredSessions.set(r.id,{...r,busy:false,deleting:false,restored:true});}for(const [key,value]of loaded.quotas||[])quotas.set(key,value);totalTurns=loaded.totalTurns||[];}
+ function prune(){let changed=false;for(const [id,r]of sessions){if(!r.busy&&clock()>=r.expiresAt){if(stateStore&&r.offer)stateStore.remove(id);expiredSessions.set(id,{...metadata(r),busy:false,deleting:false});sessions.delete(id);changed=true;}}const cutoff=clock()-3600000;for(const [key,q]of quotas){q.readings=q.readings.filter(t=>t>cutoff);q.turns=q.turns.filter(t=>t>cutoff);if(!q.readings.length&&!q.turns.length){quotas.delete(key);changed=true;}}totalTurns=totalTurns.filter(t=>t>cutoff);if(changed)persist();}
+ async function prepareSlot(){if(preparing<maxConcurrent){preparing++;return;}await new Promise(resolve=>prepareWaiters.push(resolve));}
+ function releasePrepare(){const next=prepareWaiters.shift();if(next)next();else preparing--;}
+
+ const status=()=>({available:Boolean(interpreter),versions,generationOwner:'laoshifu-service',provider:{name:provider.name,model:provider.model},limits:{ttlSeconds:offerPolicy?offerPolicy.quote(clock()).sessionHours*3600:ttlSeconds,maxFollowups:offerPolicy?offerPolicy.quote(clock()).maxFollowups:maxFollowups},...(offerPolicy?{commerce:offerPolicy.quote(clock())}:{}),privacy:{storage:stateStore?'Owner-private chart files; encrypted dialogue for recovery until expiry. Maintenance removes expired recovery copies. Explicitly delete the session to remove chart files.':'Owner-private server files and bounded in-memory conversation; expiry stops use. Delete this session to remove its chart files. No automatic deletion is promised.',processor:provider.name}});
+ function owner(value){if(typeof value!=='string'||!/^[A-Za-z0-9_-]{8,160}$/.test(value)&&!/^owner-[a-z]$/.test(value))fail('INVALID_OWNER',401);return value}
+ function lookup(who,id,expired=false){owner(who);prune();const r=sessions.get(id)||expiredSessions.get(id);if(!r||r.owner!==who)fail('SESSION_NOT_FOUND',404);if(r.deleting)fail('SESSION_BUSY',409);if(!expired&&(r.restored||clock()>=r.expiresAt))fail('SESSION_EXPIRED',410);return r}
+ function quota(who,reading){const key=who;let q=quotas.get(key);const cutoff=clock()-3600000;totalTurns=totalTurns.filter(t=>t>cutoff);if(totalTurns.length>=maxTotalTurnsPerHour)fail('SERVICE_BUDGET_LIMIT',429);if(!q){if(quotas.size>=1000)fail('SERVICE_CAPACITY',503);q={readings:[],turns:[]};quotas.set(key,q)}q.readings=q.readings.filter(t=>t>cutoff);q.turns=q.turns.filter(t=>t>cutoff);if(q.turns.length>=maxTurnsPerHour||reading&&q.readings.length>=maxReadingsPerHour)fail('RATE_LIMITED',429);q.turns.push(clock());totalTurns.push(clock());if(reading)q.readings.push(clock());persist()}
+ async function prepare(who,input){owner(who);prune();exact(input,['kind','language']);if(!['event','birth'].includes(input.kind)||!['zh','en'].includes(input.language))fail('INVALID_INPUT');if(expiredSessions.size>=2000)fail('CLEANUP_CAPACITY',503);if(sessions.size+reserved.size>=maxSessions)fail('SERVICE_CAPACITY',503);if([...sessions.values()].filter(r=>r.owner===who).length+[...reserved.values()].filter(v=>v===who).length>=8)fail('SESSION_LIMIT',429);const id=randomBytes(20).toString('hex');reserved.set(id,who);await prepareSlot();let prepared=null;try{const offer=offerPolicy?.quote(clock()),sessionTtl=offer?offer.sessionHours*3600:ttlSeconds;const e=await engine.prepare({ttlSeconds:sessionTtl});prepared=e;const record={id,owner:who,kind:input.kind,language:input.language,engineSession:e.session,noticeId:e.noticeSha256,engineNotice:e.notice,expiresAt:clock()+sessionTtl*1000,...(offer?{offer:structuredClone(offer),conversation:[]}:{}),requests:new Map(),turn:0,context:null,source:null,methodNotes:null,userRecord:[],busy:false,last:null};sessions.set(id,record);saveDialogue(record);persist();const zh=record.language==='zh';
+ const explain=zh?'老师傅由中国传统术数结合 AI 算法，为你提供算命和测事服务。老师傅及提供技术支持的 AI 服务仅为本次解读处理你的问题、排盘资料和对话。':'Laoshifu combines traditional Chinese divination with AI algorithms to offer personal fortune readings and readings about specific situations. Laoshifu and the AI services that support it process your question, chart details and conversation for this reading.';
+ const storage=zh?`会谈有效期 ${sessionTtl/3600} 小时，到期不代表服务器文件自动删除。问题、生辰、盘面、解读、复核与图像存放于服务器私有空间，须主动清除会谈才能删除原始文件。清除不影响已导出的副本、外部聊天记录和备份。`:`Access lasts ${sessionTtl/3600} hours. Expiry does not automatically delete server files. Questions, birth details, charts, readings, reviews and images are stored privately on the server. Delete the session to remove the original files. This does not remove exports, external chat records or backups.`;
+ const recovery=offer?(zh?'完整对话加密保存用于恢复；会谈到期后维护程序会清除恢复副本，也可提前清除。':'An encrypted conversation copy supports recovery. Maintenance clears it after expiry, or you can delete it sooner.'):'';
+ const notice={text:[explain,storage,recovery].filter(Boolean).join('\n\n'),processor:'Laoshifu',expiresAt:new Date(record.expiresAt).toISOString()};
+ return {sessionId:id,noticeId:record.noticeId,...(offer?{offer:structuredClone(offer)}:{}),notice,versions};}catch(e){if(prepared){try{await engine.delete(prepared.session);sessions.delete(id)}catch{onMetric({event:'cleanup_pending',code:'PREPARE_INDEX_FAILED'})}}if(e instanceof ServiceError)throw e;fail('ENGINE_UNAVAILABLE',503)}finally{reserved.delete(id);releasePrepare()}}
+ async function execute(r,key,payload,isReading,run,preflight=()=>{}){const fingerprint=G.hash(payload),prior=r.requests.get(key);if(prior){if(prior.fingerprint!==fingerprint)fail('REQUEST_CONFLICT',409);if(prior.result){saveDialogue(r);return structuredClone(prior.result);}if(prior.error)throw new ServiceError(prior.error.code,prior.error.status);fail('SESSION_BUSY',409)}if(r.busy)fail('SESSION_BUSY',409);preflight();if(!interpreter)fail('PROVIDER_UNAVAILABLE',503);if(active>=maxConcurrent)fail('SERVICE_BUSY',503);if(r.requests.size>=(r.offer?128:12))fail('REQUEST_LIMIT',429);quota(r.owner,isReading);const request={fingerprint};r.requests.set(key,request);r.busy=true;active++;const started=clock();try{const result=await run();request.result=structuredClone(result);saveDialogue(r);onMetric({event:'reading_complete',kind:r.kind,turn:r.turn,latencyMs:clock()-started,modelCalls:r.lastUsage?.calls||0});return result}catch(e){const safe=e instanceof ServiceError?e:new ServiceError('PROVIDER_UNAVAILABLE',503);request.error={code:safe.code,status:safe.status};onMetric({event:'reading_failed',code:safe.code,latencyMs:clock()-started});throw safe}finally{r.busy=false;active--;prune();persist()}}
+ async function interpret(r,q){
+  const resume=interpreter.resumable && r.pending?.turn===r.turn && r.pending.question===q;
+  const checkpoint=resume?r.pending.checkpoint:new Map();
+  r.pending=null;
+  if(!resume)r.userRecord.push({sequence:r.userRecord.length+1,text:q});
+  let context,output,response;
+  try{context=G.prepare({question:q,source:r.source,previous:r.context,previousAnswer:r.last?.response||'',userRecord:r.userRecord})}catch{fail('CONTEXT_INVALID',422)}
+  if(clock()>=r.expiresAt)fail('SESSION_EXPIRED',410);
+  try{
+   output=await interpreter.read({source:r.source,kind:r.kind,context,language:r.language,previous:r.methodNotes?{methodNotes:r.methodNotes}:null,
+    ...(interpreter.resumable?{checkpoint,deadline:Date.now()+r.expiresAt-clock()}:{} )});
+  }catch(error){
+   if(clock()>=r.expiresAt)fail('SESSION_EXPIRED',410);
+   if(error?.code==='RESPONSE_NOT_READY')fail('RESPONSE_NOT_READY',422);
+   // Only this session owns the in-memory checkpoint. Never include it in the metadata index.
+   if(interpreter.resumable && error?.code==='PROVIDER_UNAVAILABLE')r.pending={question:q,turn:r.turn,checkpoint};
+   fail('PROVIDER_UNAVAILABLE',503);
+  }
+  if(clock()>=r.expiresAt)fail('SESSION_EXPIRED',410);
+  try{response=G.render(output.map);if(G.validate({context,map:output.map,response,source:r.source}).length)fail('RESPONSE_NOT_READY',422)}catch{fail('RESPONSE_NOT_READY',422)}
+  if(output.review?.methodCount!==2||output.review?.readbackCount!==2)fail('RESPONSE_NOT_READY',422);
+  r.context=context;r.methodNotes=output.methodNotes;r.turn++;r.lastUsage=output.usage;
+  r.last={sessionId:r.id,status:'complete',response,turn:r.turn,remainingFollowups:Math.max(0,(r.offer?r.offer.allowedFollowups:maxFollowups)+1-r.turn),versions,review:{methodCount:2,readbackCount:2},...(r.diagram?{diagram:r.diagram}:{}),...(r.plate?{plate:r.plate}:{}),...(output.delivery?{delivery:structuredClone(output.delivery)}:{}),expiresAt:new Date(r.expiresAt).toISOString()};
+  if(r.offer){r.conversation.push({turn:r.turn,question:q,response,versions,expiresAt:r.last.expiresAt,remainingFollowups:r.last.remainingFollowups});r.last.offer=structuredClone(r.offer);r.last.conversation=structuredClone(r.conversation);}
+  return structuredClone(r.last);
+ }
+ async function read(who,id,input){const r=lookup(who,id);exact(input,['noticeId','consent','question','chart','requestId']);if(input.consent!==true||input.noticeId!==r.noticeId)fail('CONSENT_REQUIRED',403);const q=question(input.question),c=validatedChart(r.kind,input.chart),key=requestId(input.requestId);return execute(r,key,input,true,async()=>{if(r.turn)fail('READING_EXISTS',409);const castingHash=G.hash({q,c});if(r.castingHash&&r.castingHash!==castingHash)fail('CASTING_CONFLICT',409);r.castingHash=castingHash;if(!r.source){try{const value=await engine.reading({session:r.engineSession,noticeId:r.noticeId,kind:r.kind,question:q,chart:c});r.source=value.source;r.diagram=value.diagram;r.plate=publicPlate(r.source,r.kind,c)}catch{fail('ENGINE_REJECTED',422)}}return interpret(r,q)},()=>{if(r.turn)fail('READING_EXISTS',409);if(r.castingHash&&r.castingHash!==G.hash({q,c}))fail('CASTING_CONFLICT',409)})}
+ async function followup(who,id,input){const r=lookup(who,id);exact(input,['question','requestId']);const q=question(input.question),key=requestId(input.requestId);if(!r.last)fail('READING_REQUIRED',409);if(r.offer?.checkoutRequired)fail('PAYMENT_REQUIRED',402);return execute(r,key,input,false,()=>{if(r.turn>=(r.offer?r.offer.allowedFollowups:maxFollowups)+1)fail('FOLLOWUP_LIMIT',409);return interpret(r,q)},()=>{if(r.turn>=(r.offer?r.offer.allowedFollowups:maxFollowups)+1)fail('FOLLOWUP_LIMIT',409)})}
+ async function plate(who,id){const r=lookup(who,id);return r.plate?{plate:structuredClone(r.plate)}:{plate:null}}
+ async function discard(who,id){const r=lookup(who,id);if(r.busy||r.last||r.turn||r.castingHash||r.source)fail('SESSION_EXISTS',409);return remove(who,id)}
+ async function get(who,id){const r=lookup(who,id);if(!r.last)fail('READING_NOT_READY',409);return structuredClone(r.last)}
+ async function remove(who,id){const r=lookup(who,id,true);if(r.busy)fail('SESSION_BUSY',409);r.busy=true;r.deleting=true;try{const result=await engine.delete(r.engineSession);if(result?.deleted!==true)fail('CLEANUP_NOT_READY',503);if(stateStore)stateStore.remove(id);sessions.delete(id);expiredSessions.delete(id);persist();return {deleted:true}}catch{r.busy=false;r.deleting=false;fail('CLEANUP_NOT_READY',503)}}
+ const sweep=setInterval(()=>{try{prune()}catch{onMetric({event:'maintenance_failed',code:'INDEX_UNAVAILABLE'})}},Math.max(250,Math.min(30000,ttlSeconds*250)));sweep.unref();
+ return {status,prepare,read,followup,get,plate,discard,remove,close:()=>clearInterval(sweep)};
+}
+module.exports={createService,ServiceError,validatedChart};

@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getZhiCangGanFull = getZhiCangGanFull;
 exports.createBaziChart = createBaziChart;
 exports.runBaziTests = runBaziTests;
-const lunar_typescript_1 = require("lunar-typescript");
+const lunar_typescript_1 = require("../../vendor/lunar-typescript");
 const zhangsheng_1 = require("./zhangsheng");
 const nayin_1 = require("./nayin");
 const jieqi_1 = require("./jieqi");

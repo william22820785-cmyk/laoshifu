@@ -1,0 +1,46 @@
+{
+  "baseSkill": "4.4.11 frozen remediation (not publicly approved)",
+  "website": "2.0.0-web.7-journey1",
+  "principles": "1.2.0",
+  "newVersion": "4.5.2",
+  "published": false,
+  "files": {
+    "src/interpretation.cjs": "442c77a92e94fe55df0eeeb9de75c124a06aaff983b48a6883b0a7d9c01814ed",
+    "src/user-claims.cjs": "bad5dc936e7ca847cb27982f570d8aab0c67e7ac278e9f73cf3067e9dfa04664",
+    "src/conversation-guard.cjs": "538c6a3ceefbfcc32657ccede0da831a5d85f12b43a1a4cc87cac014e25ca872",
+    "src/chart-labels.cjs": "33674adf01c0236e03435a110b1684ba6c8fa684a4f4a033ce15c41e6280e1dd",
+    "redesign-v2/versions.cjs": "149f294378683be56c23df02f2a11f7aac6879d19b102225c74ec8a064886d8b",
+    "redesign-v2/journey-guide.cjs": "229df62ebec66a7503a2f44741cba62aab2c351828ae2900cf7499f85f55ca2a",
+    "redesign-v2/first-answer.cjs": "c332daeb502211760f83e7dbc906964a5d336704daed637862d1cf2badc65b24",
+    "redesign-v2/delivery.cjs": "600645c95c6f1ae2105a93ec0a60f68267f7d8f9cd364e5a58b8d67b9cd41346",
+    "redesign-v2/prompts.cjs": "3064c5d948b9e850312df2a7cff79df223d2da029ea8da07c614f35f00a624c7",
+    "redesign-v2/interpreter.cjs": "8ad8313a1ee2c09eb113702327cb80572afe2e2c64dc25e08e0fe047560ff7de",
+    "redesign-v2/schemas.cjs": "e0304175c11312b8538a0a06c50609732075279fed40ecb616514633c3fe4ab8",
+    "redesign-v2/language-policy.cjs": "e45a9d0dd3f1262d42946e2a9ba73d69690030f1a3b2e6dae981d2df73b7cd55"
+  },
+  "newCapabilities": [
+    "six actual three-coin throws; no/multiple moving lines",
+    "exact website consultation core; host model, no bundled API",
+    "source-bound private active session bridge"
+  ],
+  "notTransferred": [
+    "website authentication/rate limits/payments",
+    "server database and automated cleanup",
+    "provider secrets or fixed providers",
+    "commercial followup quota"
+  ],
+  "retainedFixes": [
+    "4.4.11 tentative reasons",
+    "offline vendor paths",
+    "private session consent and manual cleanup"
+  ],
+  "changedDependencyPins": [
+    "scripts/vendor/@aceworld/liuyao-algorithm/dist/index.js"
+  ],
+  "compatibilityCorrections": [
+    "restored existing multilingual preview/welcome and SHA binding",
+    "restored DST gap/fold rejection",
+    "fractional event timezone",
+    "preserve Windows 8.3 session path identity without weakening ACL checks"
+  ]
+}

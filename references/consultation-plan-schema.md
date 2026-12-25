@@ -1,5 +1,7 @@
 # 内部会谈计划
 
+本文件中的个案盘面、答复、复核及 public-notes.json 只在已展示实际保存告知、取得明确同意且未到期的本次私有会谈中创建。public-notes记录本次盘面原值、术语解释及个案应用；保存位置、期限和清理遵循[私有会谈规则](SESSION-PRIVACY.md)，不得另存安装目录或公共后台。固定合成示例按明确模拟资料处理。
+
 每次实质性断语前，先执行 [dual-method-review.md](dual-method-review.md)，再生成本计划；conclusions 必须与 review.conclusions 深度相等，保留其他计划字段。它是后台工件，不得展示给用户。以下只演示结构，不是现成断语；日期、状态、判断和ID必须按实际输入与盘面重写。
 
 ```json

@@ -1,3 +1,13 @@
 # Example hashes bind exact bytes across Windows and Unix checkouts.
 examples/** -text
 skill/examples/** -text
+
+# Runtime/source-provenance hashes bind exact publisher bytes on every checkout.
+scripts/** -text
+engine/** -text
+references/** -text
+agents/** -text
+skill/scripts/** -text
+skill/engine/** -text
+skill/references/** -text
+skill/agents/** -text

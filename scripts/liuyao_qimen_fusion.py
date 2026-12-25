@@ -73,6 +73,10 @@ def paipan_liuyao(dt, method='time', numbers=None, time_zone=8, category='genera
         f"--year={dt.year}", f"--month={dt.month}", f"--day={dt.day}",
         f"--hour={dt.hour}", f"--minute={dt.minute}", f"--timeZone={time_zone}",
     ]
+    if method == 'coins':
+        if not isinstance(numbers, list) or len(numbers) != 6 or any(type(v) is not int or v not in (6, 7, 8, 9) for v in numbers):
+            raise ValueError('Six bottom-first coin totals, each 6/7/8/9, are required')
+        args.append('--numbers=' + ','.join(map(str, numbers)))
     if method == 'numbers':
         if not numbers or len(numbers) != 3 or any(int(value) <= 0 for value in numbers):
             raise ValueError("报数起卦必须提供恰好三个正整数")
@@ -504,7 +508,7 @@ def _overall_status(liuyao_direction, qimen_direction):
 
 
 def _decide_delivery(ly, qm, status, counter_ids):
-    """双高同向且无同级反证才说死；双中留余地；依据弱或相左如实并列。"""
+    """双高同向且无同级反证才说死；双中留余地；依据弱或相左如实说明局限。"""
     if (
         ly['level'] == 'high'
         and qm['level'] == 'high'
@@ -518,7 +522,19 @@ def _decide_delivery(ly, qm, status, counter_ids):
     return 'probable'
 
 
-def _verdict_text(direction, delivery, ly, qm, category):
+def _tentative_reasons(ly, qm, status, counter_ids):
+    """降档原因来自结构字段，不把 tentative 本身当作方向冲突。"""
+    reasons = []
+    if status == 'conflict':
+        reasons.append('conflict')
+    if 'low' in (ly['level'], qm['level']):
+        reasons.append('low')
+    if counter_ids:
+        reasons.append('counter')
+    return reasons
+
+
+def _verdict_text(direction, delivery, ly, qm, category, status, tentative_reasons):
     support = ly['supportText'] or qm['supportText'] or '盘面给了明确指向'
     limit = ly['limitText'] or qm['limitText'] or CATEGORY_CONDITIONS.get(category, CATEGORY_CONDITIONS['general'])
     if delivery == 'firm':
@@ -531,10 +547,39 @@ def _verdict_text(direction, delivery, ly, qm, category):
         if direction == '凶':
             return f'多半不成。{limit}；除非{support}，否则别硬推。'
         return f'眼下看不出明显一边倒。{support}，同时{limit}，要再看一步。'
-    return (
-        f'两法指向不一致：六爻讲{ly["direction"]}，奇门讲{qm["direction"]}。'
-        f'两种可能都得放上桌——偏成的情形是{support}；偏不成的情形是{limit}。'
-    )
+    support = ly['supportText'] or qm['supportText'] or '本次尚缺明确支持判据'
+    if status == 'conflict':
+        # 按各自方向解释依据；反向输入也不能把凶方依据说成偏成条件。
+        details = []
+        for name, method in (('六爻', ly), ('奇门', qm)):
+            basis = method['supportText'] if method['direction'] == '吉' else method['limitText']
+            basis = basis or method['limitText'] or method['supportText'] or '本法尚缺明确判据'
+            details.append(f'{name}偏{method["direction"]}的依据是{basis}')
+        lead = '两法指向不一致：' + '；'.join(details) + '。不能强行合成一个结论。'
+    elif status == 'same':
+        if direction == '平':
+            lead = '两法目前都未给出明确方向，成败未定。'
+        else:
+            lead = f'两法目前同向：六爻偏{ly["direction"]}，奇门偏{qm["direction"]}。'
+    else:
+        lead = f'六爻偏{ly["direction"]}，奇门偏{qm["direction"]}，两法信息互补，成败尚未定。'
+
+    limits = []
+    if 'low' in tentative_reasons:
+        weak_methods = '、'.join(name for name, method in (('六爻', ly), ('奇门', qm))
+                                if method['level'] == 'low')
+        limits.append(f'{weak_methods}依据偏弱，暂不足以定成败')
+    if 'counter' in tentative_reasons:
+        counter_texts = []
+        for method in (ly, qm):
+            for evidence_id in method.get('counterIds', []):
+                text = method['evidence'].text_of(evidence_id)
+                if text:
+                    counter_texts.append(text)
+        limits.append('仍有反证：' + ('；'.join(counter_texts) or limit))
+    if status != 'conflict':
+        limits.append(f'当前依据是{support}；限制在于{limit}')
+    return lead + ('；'.join(limits) + '。' if limits else '') + '具体还要看条件是否出现。'
 
 
 def _timing_text(ly, qm):
@@ -558,6 +603,7 @@ def fuse(question, liuyao, qimen, category='general', time_basis='local',
     status = _overall_status(ly['direction'], qm['direction'])
     counter_ids = ly['counterIds'] + qm['counterIds']
     delivery = _decide_delivery(ly, qm, status, counter_ids)
+    tentative_reasons = _tentative_reasons(ly, qm, status, counter_ids)
 
     agree_points = [
         {
@@ -590,7 +636,7 @@ def fuse(question, liuyao, qimen, category='general', time_basis='local',
         {
             'id': 'outcome',
             'appliesTo': desired_outcome.strip() or question,
-            'verdict': _verdict_text(ly['direction'] if status != 'conflict' else '平', delivery, ly, qm, category),
+            'verdict': _verdict_text(ly['direction'], delivery, ly, qm, category, status, tentative_reasons),
             'timing': _timing_text(ly, qm),
             'conditions': conditions,
             'guidance': guidance,
@@ -833,8 +879,22 @@ def check_document(document):
             errors.append(f'{label} 说死档不得出现含糊措辞')
         if delivery == 'probable' and not _has_marker(verdict, RESIDUAL_WORDS):
             errors.append(f'{label} 留余地档必须写出余地或条件')
-        if delivery == 'tentative' and '两种' not in verdict:
-            errors.append(f'{label} 依据弱或相左时必须并列两种可能')
+        if delivery == 'tentative':
+            reasons = _tentative_reasons(
+                {'level': conclusion.get('liuyao_level')},
+                {'level': conclusion.get('qimen_level')},
+                conclusion.get('agreement'), conclusion.get('counter_evidence_ids'),
+            )
+            if not reasons:
+                errors.append(f'{label} tentative 需有 low、反证或方向冲突的结构化依据')
+            if conclusion.get('id') == 'outcome':
+                methods = document.get('methods') or {}
+                actual_status = _overall_status(
+                    (methods.get('liuyao') or {}).get('direction'),
+                    (methods.get('qimen') or {}).get('direction'),
+                )
+                if conclusion.get('agreement') != actual_status or agreement.get('overall') != actual_status:
+                    errors.append(f'{label} agreement 与两法实际方向不一致')
     return errors
 
 
@@ -907,10 +967,13 @@ def _synthetic_document(liuyao_level, qimen_level, liuyao_direction, qimen_direc
         status, counter_ids,
     )
     verdict = _verdict_text(
-        liuyao_direction if status != 'conflict' else '平', delivery,
-        {'supportText': '用神临世得月建', 'limitText': '用神月破', 'direction': liuyao_direction},
-        {'supportText': '开门临用神宫', 'limitText': '用神宫空亡', 'direction': qimen_direction},
-        'career',
+        liuyao_direction, delivery,
+        {'supportText': '用神临世得月建', 'limitText': '用神月破',
+         'direction': liuyao_direction, 'level': liuyao_level},
+        {'supportText': '开门临用神宫', 'limitText': '用神宫空亡',
+         'direction': qimen_direction, 'level': qimen_level},
+        'career', status, _tentative_reasons(
+            {'level': liuyao_level}, {'level': qimen_level}, status, counter_ids),
     )
     return {
         'schemaVersion': 'aceworld-liuyao-qimen-fusion.v3',
@@ -979,12 +1042,26 @@ def _rule_case_tests():
            else ['双中未给出 probable'], expect_clean=True)
 
     conflict_doc = _synthetic_document('high', 'high', '吉', '凶')
-    report('两法相左→并列两种可能', check_document(conflict_doc))
+    report('两法相左→如实说明分歧', check_document(conflict_doc))
     report('相左交付应为tentative', [] if conflict_doc['conclusions'][0]['delivery'] == 'tentative'
            else ['相左未给出 tentative'], expect_clean=True)
 
     counter_doc = _synthetic_document('high', 'high', '吉', '吉', with_counter=True)
     report('有反证不得说死', check_document(counter_doc))
+
+    for name, document, marker in (
+        ('同向弱依据', _synthetic_document('low', 'high', '吉', '吉'), '依据偏弱'),
+        ('同向有反证', counter_doc, '反证'),
+        ('互补弱依据', _synthetic_document('low', 'medium', '吉', '平'), '互补'),
+        ('两法未定', _synthetic_document('low', 'low', '平', '平'), '未定'),
+    ):
+        report(name + '结构门禁', check_document(document))
+        verdict = document['conclusions'][0]['verdict']
+        report(name + '不冒称冲突', [] if marker in verdict and '指向不一致' not in verdict
+               and '两种' not in verdict else ['未如实说明 tentative 的局限'])
+
+    unsupported = _synthetic_document('medium', 'medium', '吉', '吉', force_delivery='tentative')
+    report('无降档依据不得冒称tentative（应被拦下）', check_document(unsupported), expect_clean=False)
 
     bad_doc = _synthetic_document('medium', 'medium', '吉', '吉', force_delivery='firm')
     report('双中不得说死（应被拦下）', check_document(bad_doc), expect_clean=False)
@@ -1024,7 +1101,7 @@ def main():
     parser = argparse.ArgumentParser(description='六爻+奇门双法融合算事')
     parser.add_argument('--question', help='所问之事')
     parser.add_argument('--category', default='general', choices=['general','relationship','career','wealth','health','legal','study','travel','property'], help='问事类别')
-    parser.add_argument('--method', default='time', choices=['time', 'numbers'])
+    parser.add_argument('--method', default='time', choices=['time', 'numbers', 'coins'])
     parser.add_argument('--numbers', help='报数起卦的三个数，逗号分隔')
     parser.add_argument('--year', type=int)
     parser.add_argument('--month', type=int)
@@ -1042,16 +1119,14 @@ def main():
     args = parser.parse_args()
     if args.self_test:
         sys.exit(managed_self_test())
-    if not (-12 <= args.timeZone <= 14) or args.timeZone * 4 != round(args.timeZone * 4):
-        parser.error('--timeZone must be in -12..14 in 15-minute increments')
+    if getattr(args, 'timeBasis', 'local') == 'beijing' and args.timeZone != 8:
+        parser.error('Cross-timezone beijing fusion is not supported; use local with the actual timezone / 跨时区请使用local')
     if not args.question:
         parser.error('需要 --question，或用 --self-test 跑回归')
     for field in ('year', 'month', 'day', 'hour'):
         if getattr(args, field) is None:
             parser.error(f'缺少 --{field}')
 
-    if getattr(args, 'timeBasis', 'local') == 'beijing' and args.timeZone != 8:
-        parser.error('Cross-timezone beijing fusion is not supported; use local with the actual timezone / 跨时区请使用local')
     from managed_runtime import check, write_json
     check(args.output, "event", args.session)
     global _CURRENT_EVENT_SESSION
@@ -1061,6 +1136,13 @@ def main():
 
     # 解析报数
     numbers = None
+    if args.method == 'coins':
+        try:
+            numbers = [int(value.strip()) for value in (args.numbers or '').split(',')]
+        except ValueError:
+            parser.error('Six bottom-first coin totals, each 6/7/8/9, are required')
+        if len(numbers) != 6 or any(value not in (6, 7, 8, 9) for value in numbers):
+            parser.error('Six bottom-first coin totals, each 6/7/8/9, are required')
     if args.method == 'numbers' and args.numbers:
         try:
             numbers = [int(n.strip()) for n in args.numbers.split(",")]

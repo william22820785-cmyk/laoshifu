@@ -1,3 +1,19 @@
+## 4.5.2 — 2026-12-25
+
+扩展Windows CI定位到新会谈桥接对8.3短路径的规范化与原私有会谈标记不一致；改为沿用会谈管理器已验证的原路径，不降低同意/权限/到期校验。增加短路径集成测试。4.5.0/4.5.1均保留原提交和真实扫描状态，不同版覆盖。
+
+## 4.5.1 — 2026-12-25
+
+发布前扩展国际版回归发现4.5.0合并遗漏：恢复已公开的四语文化欢迎/固定示例接口与完整性校验，恢复夏令时缺失/重复时刻拒绝，问事支持小数时区。保留4.5.0官网会谈核心、硬币起卦和4.4.11整改。本次完整包独立扫描，不覆盖已受理的4.5.0。
+
+## 4.5.0 — 2026-12-25
+
+同步官网2.0.0-web.7-journey1会谈核心：首答5项、追问3项宿主模型任务，最终原文双法回读，完整用户原句与更正、结论优先、具体不确定、正文最低长度、固定尾句和10%–60%名词参考范围。新增受原私有会谈同意/有效期约束的本地宿主桥接，不内置API或外部服务。同步六次三枚硬币、无动爻/多动爻支持，保留4.4.11既有修正与离线vendor路径。候选未自动对外发布，平台扫描需以本版本真实结果为准。
+
+## 4.4.11 — 2026-12-10
+
+修正双法同向但证据偏弱时误称两法分歧的问题，按真实原因说明未定处。出生兼容入口恢复调用同一受同意、有效期和固定输出约束的正式八字＋紫微引擎。卦图字形改为可直接核查的十六进制像素数据；逐字形及PNG等价性在发布前验证。补充实际工具范围与依赖审阅证据；未扩大宿主工具预授权，未新增逐轮语言审稿调用。平台扫描结果需查看本版本实际报告。
+
 ## 4.4.10 — 2026-12-09
 
 节气精确查找无结果时明确失败，不再默认冬至；正式排盘引擎要求显式校准日历数据，未验证的旧备用历法退出自动调用链。正常双法入口继续使用校准历法。补全Windows权限模块关于新私有文件创建的说明。
@@ -24,31 +40,6 @@
 
 ## 4.4.5 — 2026-12-04
 答复直接说判断和依据，不播报排盘或复核进度；该问的资料、该说明的不确定性和原有收费规则照旧。
-
-# 4.4.4 — Long history, living legends and a confident invitation (2026-11-04)
-
-- Require historical depth and inherited legendary atmosphere whenever a method is first introduced, with concise cultural asides at relevant points in an ongoing conversation.
-- Add method-specific history/story cards and enrich all four language welcomes with an ancient textual background and the Fuxi story.
-- Strengthen the public invitation, cultural confidence and sense of participation using William's supplied campaign frame. No additional trend-verification workflow is imposed on that copy.
-- Refresh the welcome noun ledgers and maintain specialist noun occurrences below 14% of all noun occurrences. No character-count substitution.
-- Preserve direct answers, real chart evidence, privacy and the 4.2.0 engine. No new payment flow or repeated outreach.
-
-# 4.4.3 — Cultural welcome and noun-based plain language (2026-11-04)
-
-- Reframe first visits as a doorway into the living spirit of Chinese culture, with four complete language welcomes and a choice of cultural exploration, a fixed example or an explicitly chosen personal reading.
-- Lead with everyday situations and culturally grounded explanations; answer an existing personal question directly instead of repeating a welcome speech.
-- Specialist noun occurrences must be below 14% of all noun occurrences. Reviewed noun annotations bind to the final prose; adjectives and other words do not dilute the denominator. The checker verifies spans, known-term coverage and arithmetic, while noun classification remains a language-review responsibility.
-- Current delivery commands pass language/noun-audit arguments. Old validators remain available for historical recovery; no character-ratio substitute establishes compliance.
-- Default fixed previews show the complete explanation in plain language. Original chart data and six-line source remain inspectable in the same verified bundle; actual personal readings retain the verified original diagram.
-- Engine remains 4.2.0. No new billing flow or repeated outreach.
-
-# 4.4.2 — International free-edition onboarding (2026-11-04)
-
-- English entrypoint with Chinese, Spanish and Portuguese guides and complete translated synthetic previews.
-- Offline --lang previews verify original source files and translation checksums; no case files or payment.
-- Cross-cultural interpretation guidance, explicit intent and localized storage notices preserve the existing private-session workflow.
-- Event offsets accept 15-minute steps; overseas birth times stop on nonexistent or repeated DST hours rather than silently choosing one.
-- Optional tzdata dependency for hosts without an IANA database. Calculation engine remains 4.2.0; audit labels are partly Chinese; no predictive-accuracy claim or new paid checkout.
 
 ## 4.4.1 — 2026-11-03
 

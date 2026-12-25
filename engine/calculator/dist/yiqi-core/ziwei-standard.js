@@ -3,7 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createZiweiChart = createZiweiChart;
 exports.runZiweiTests = runZiweiTests;
-const lunar_typescript_1 = require("lunar-typescript");
+const lunar_typescript_1 = require("../../vendor/lunar-typescript");
 const sihua_1 = require("./sihua");
 const daxian_1 = require("./daxian");
 /**

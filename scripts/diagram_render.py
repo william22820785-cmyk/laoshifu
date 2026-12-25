@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Stable six-row PNG + line-by-line fallback; runtime uses Python standard library only."""
 import argparse
-import base64
 from functools import lru_cache
 import hashlib
 import json
@@ -143,7 +142,8 @@ def fallback_text(data):
 @lru_cache(maxsize=1)
 def font():
     data=json.loads(FONT_FILE.read_text(encoding='utf-8'))
-    require(data.get('schemaVersion')=='laoshifu-glyphs.v1','卦图字形资源损坏')
+    require(data.get('schemaVersion')=='laoshifu-glyphs.v2' and
+            data.get('encoding')=='hex-alpha8-row-major','卦图字形资源损坏')
     return data
 
 
@@ -177,7 +177,10 @@ class Canvas:
         xx=int(x*2);yy=int(y*2);s=size*2/base
         for char in text:
             require(char in atlas['glyphs'], '卦图字形缺失，请用逐爻文字备用显示')
-            mask=zlib.decompress(base64.b64decode(atlas['glyphs'][char]))
+            # Uncompressed row-major alpha8: two hex digits per pixel.
+            encoded=atlas['glyphs'][char]
+            require(isinstance(encoded,str) and len(encoded)==gw*gh*2,'卦图字形资源损坏')
+            mask=bytes.fromhex(encoded)
             require(len(mask)==gw*gh,'卦图字形资源损坏')
             dw=round(gw*s);dh=round(gh*s)
             for dy in range(dh):

@@ -1,0 +1,3 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{assertNoGuarantees}=require('../scripts/consultation-core/redesign-v2/language-policy.cjs');
+test('honest negation of an assurance is not an assurance itself',()=>{for(const text of ['也不能断言哪项必然成功。','本次没有足够证据保证一定会签约。','This is not guaranteed to succeed.'])assert.doesNotThrow(()=>assertNoGuarantees(text));});
+test('a negation in a different clause cannot authorize a positive assurance',()=>{for(const text of ['这件事一定会成功。','我不能保证，但这件事必然成功。','I cannot guarantee it, but it will definitely succeed.'])assert.throws(()=>assertNoGuarantees(text));});
