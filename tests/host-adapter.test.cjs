@@ -76,3 +76,9 @@ test('known casting clock is not confused with unknown outcome timing in either 
  for(const t of ['未提供起卦时间','The casting date is missing.'])assert.ok(contradictsClock(t));
  for(const t of ['无法确定何时回复。','The date of the reunion is unknown.'])assert.equal(contradictsClock(t),false);
 });
+
+test('actual fusion eventTime is passed even when legacy method castAt is absent',async()=>{
+ const actual={...source,eventTime:{year:2026,month:12,day:25,hour:9,minute:0,timeZone:8},methods:{liuyao:{signal:'六冲'},qimen:{signal:'空亡'}}};
+ const pending=await A.advance(A.begin({kind:'event',source:actual,question,sessionId}));
+ assert.deepEqual(JSON.parse(pending.task.user).castingClock,actual.eventTime);
+});
