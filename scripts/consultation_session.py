@@ -50,7 +50,7 @@ def main():
         input=json.dumps(data, ensure_ascii=False), capture_output=True, text=True, encoding='utf-8',
         timeout=30, env=env, shell=False, creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
     if result.returncode:
-        raise ValueError('CONSULTATION_INPUT_INVALID')
+        raise ValueError('CONSULTATION_NODE_REJECTED_' + str(result.returncode))
     sys.stdout.write(result.stdout)
 
 
@@ -60,6 +60,7 @@ if __name__ == '__main__':
         sys.stdin.reconfigure(encoding='utf-8')
     try:
         main()
-    except Exception:
-        sys.stderr.write('CONSULTATION_SESSION_REJECTED\n')
+    except Exception as error:
+        code=str(error) if isinstance(error,ValueError) and str(error).startswith('CONSULTATION_NODE_REJECTED_') else type(error).__name__
+        sys.stderr.write('CONSULTATION_SESSION_REJECTED:'+code+'\n')
         sys.exit(1)
