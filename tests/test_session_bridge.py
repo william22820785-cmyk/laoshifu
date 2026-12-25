@@ -74,6 +74,24 @@ class BridgeTests(unittest.TestCase):
                 rendered=subprocess.run([sys.executable,str(SCRIPTS/'diagram_render.py'),'--fusion',str(current/'fusion.json'),'--out',str(current/'diagram-output')],capture_output=True,text=True,encoding='utf-8',timeout=45)
                 self.assertEqual(rendered.returncode,0,rendered.stderr)
                 self.assertTrue((current/'diagram-output/diagram.png').read_bytes().startswith(bytes([137,80,78,71,13,10,26,10])))
+    @unittest.skipUnless(os.name=='nt','Windows short-path preservation')
+    def test_windows_short_path_is_preserved_for_session_marker_identity(self):
+        import ctypes
+        with tempfile.TemporaryDirectory(prefix='skill-websync-short-') as folder:
+            kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+            kernel.GetShortPathNameW.argtypes=[ctypes.c_wchar_p,ctypes.c_wchar_p,ctypes.c_uint]
+            buffer=ctypes.create_unicode_buffer(32768)
+            self.assertTrue(kernel.GetShortPathNameW(folder,buffer,len(buffer)))
+            base=Path(buffer.value)/'private'
+            store.init_root(base);info=store.prepare(base,24);current=Path(info['session'])
+            try:
+                store.confirm(current,info['noticeSha256'],explicit_request=True)
+                self.chart(current)
+                result=self.call(current,{'action':'begin','input':{'kind':'event','question':'合成问题'}})
+                self.assertEqual(result['status'],'needs_model')
+            finally:
+                plan=store.cleanup_plan(base,current.name,include_active=True)
+                store.cleanup(base,plan['planSha256'],current.name,include_active=True)
     def test_birth_engine_runs_unchanged_and_enters_the_same_consultation_gate(self):
         with session() as current:
             store.run(current,'birth',['--year=2000','--month=1','--day=1','--hour=12','--minute=0',

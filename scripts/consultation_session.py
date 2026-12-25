@@ -14,7 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--session', required=True)
     args = parser.parse_args()
-    session = Path(args.session).resolve(strict=True)
+    session = session_store._plain_path(args.session)
     session_store.load_session(session, require_consent=True)
     raw = sys.stdin.read(3500001)
     if len(raw) > 3500000:
